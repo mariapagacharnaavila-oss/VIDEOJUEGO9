@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Christmas Secret — Mi Care Fish, Maria y Salmon</title>
+<meta name="claude:search" content="Christmas Secret is a cozy top-down 8-bit pixel-art adventure playable on a phone. You move Mi Care Fish with a touch joystick through a Christmas house, find the orange cat Salmon, collect 10 hidden gifts, read Maria's love notes and reach an emotional ending. It's a romantic Christmas gift game inspired by the retro secret minigames of Five Nights at Freddy's.">
+<style>
+  :root{ --ui:#ffe9c7; }
+  *{ box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html,body{ height:100%; background:#0a0712; overflow:hidden; font-family:'Courier New',monospace; color:#fff; -webkit-user-select:none; user-select:none; touch-action:none; }
+  #stage{ position:fixed; inset:0; display:flex; align-items:center; justify-content:center; }
+  canvas{ image-rendering:pixelated; image-rendering:crisp-edges; display:block; }
+  /* HUD */
+  #hud{ position:fixed; left:0; right:0; top:0; padding:calc(env(safe-area-inset-top) + 6px) 8px 6px; display:none; justify-content:space-between; align-items:flex-start; gap:8px; pointer-events:none; z-index:20; }
+  #hud .box{ background:#1a0f2eCC; border:2px solid #4a2d7a; border-radius:4px; padding:5px 8px; font-size:12px; line-height:1.3; letter-spacing:.3px; box-shadow:0 2px 0 #000; }
+  #mission{ max-width:62%; color:#ffe9c7; }
+  #mission b{ color:#78e08f; display:block; font-size:10px; letter-spacing:1px; opacity:.8; }
+  #gifts{ color:#ffd23f; white-space:nowrap; }
+  #pauseBtn{ pointer-events:auto; background:#1a0f2eCC; border:2px solid #4a2d7a; border-radius:4px; color:#fff; width:34px; height:34px; font-size:16px; box-shadow:0 2px 0 #000; }
+  /* Controls */
+  #controls{ position:fixed; inset:0; display:none; z-index:15; }
+  #joyZone{ position:absolute; left:0; bottom:0; width:55%; height:48%; }
+  #joy{ position:absolute; width:120px; height:120px; border-radius:50%; border:3px solid #ffffff44; background:#ffffff12; display:none; }
+  #knob{ position:absolute; width:52px; height:52px; border-radius:50%; background:#ffe9c7cc; border:3px solid #fff; left:50%; top:50%; transform:translate(-50%,-50%); }
+  #actBtn{ position:absolute; right:calc(env(safe-area-inset-right) + 22px); bottom:calc(env(safe-area-inset-bottom) + 40px); width:88px; height:88px; border-radius:50%; background:#e23b4a; border:4px solid #fff; color:#fff; font-size:13px; font-weight:bold; letter-spacing:1px; box-shadow:0 5px 0 #7a1420; display:flex; align-items:center; justify-content:center; pointer-events:auto; }
+  #actBtn:active{ transform:translateY(3px); box-shadow:0 2px 0 #7a1420; }
+  #actBtn.pulse{ animation:pulse 1s infinite; }
+  @keyframes pulse{ 0%,100%{ box-shadow:0 5px 0 #7a1420;} 50%{ box-shadow:0 5px 0 #7a1420, 0 0 0 8px #e23b4a44;} }
+  /* Dialogue */
+  #dlg{ position:fixed; left:12px; right:12px; bottom:calc(env(safe-area-inset-bottom) + 14px); background:#120a24F2; border:3px solid #ffe9c7; border-radius:6px; padding:14px 14px 12px; z-index:30; display:none; box-shadow:0 4px 0 #000; }
+  #dlg .who{ color:#78e08f; font-size:11px; letter-spacing:2px; margin-bottom:5px; text-transform:uppercase; }
+  #dlg .who.maria{ color:#ff6fae; } #dlg .who.salmon{ color:#ff9b3d; } #dlg .who.nota{ color:#ffd23f; }
+  #dlg .txt{ font-size:15px; line-height:1.45; min-height:46px; }
+  #dlg .next{ text-align:right; font-size:11px; color:#ffffff99; margin-top:6px; animation:blink 1s infinite; }
+  @keyframes blink{ 50%{ opacity:.25; } }
+  /* Screens */
+  .screen{ position:fixed; inset:0; z-index:40; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:28px; background:radial-gradient(circle at 50% 30%, #241046 0%, #0a0712 75%); }
+  .hide{ display:none !important; }
+  .snow{ position:fixed; inset:0; z-index:1; pointer-events:none; }
+  h1{ font-size:clamp(30px,10vw,52px); letter-spacing:3px; color:#ffe9c7; text-shadow:0 0 14px #ff6fae88, 3px 3px 0 #7a1420; margin-bottom:6px; line-height:1; }
+  .sub{ color:#78e08f; letter-spacing:2px; font-size:13px; margin-bottom:30px; }
+  .btn{ width:min(300px,82%); max-width:320px; margin:7px 0; padding:15px; font-family:inherit; font-size:16px; font-weight:bold; letter-spacing:2px; color:#120a24; background:#ffe9c7; border:none; border-bottom:5px solid #b98a4a; border-radius:6px; cursor:pointer; }
+  .btn:active{ transform:translateY(2px); border-bottom-width:3px; }
+  .btn.alt{ background:#2a1850; color:#ffe9c7; border-bottom-color:#120a24; }
+  .btn:disabled{ opacity:.4; }
+  #hint{ position:fixed; left:0; right:0; bottom:38%; text-align:center; z-index:18; font-size:12px; color:#ffe9c7; pointer-events:none; display:none; }
+  #hint span{ background:#120a24cc; padding:4px 10px; border-radius:20px; border:1px solid #ffe9c744; }
+  #endMsg{ font-size:16px; line-height:1.7; color:#ffe9c7; max-width:420px; white-space:pre-wrap; min-height:200px; }
+  #endTitle{ margin-top:22px; font-size:clamp(18px,6vw,26px); letter-spacing:2px; color:#ff6fae; text-shadow:0 0 12px #ff6fae66; opacity:0; transition:opacity 2s; }
+  .credit{ position:fixed; bottom:10px; font-size:10px; color:#ffffff44; letter-spacing:1px; z-index:50; }
+  .tiny{ font-size:11px; color:#ffffff66; margin-top:18px; letter-spacing:1px; max-width:300px; line-height:1.5;}
+  /* Escena sueño */
+  #dream{ position:fixed; inset:0; z-index:60; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:28px;
+    background:radial-gradient(circle at 50% 42%, #140a28 0%, #000 78%); opacity:0; transition:opacity 1.4s; pointer-events:none; overflow:hidden; }
+  #dream.show{ opacity:1; pointer-events:auto; }
+  #dreamTxt{ font-size:clamp(24px,9vw,42px); letter-spacing:3px; color:#ffe9c7; text-shadow:0 0 20px #ff6fae99; opacity:0; transition:opacity 2.6s; z-index:1; }
+  #dreamSub{ margin-top:14px; font-size:13px; letter-spacing:2px; color:#78e08f; opacity:0; transition:opacity 2s; z-index:1; }
+  #btnReplay2{ margin-top:32px; opacity:0; transition:opacity 1.2s; z-index:1; }
+  #dream.wake #dreamTxt, #dream.wake #dreamSub, #dream.wake #btnReplay2{ opacity:1; }
+  .lid{ position:absolute; left:0; width:100%; height:51%; background:#000; z-index:3; transition:transform 1.6s ease-in-out; }
+  .lidTop{ top:0; transform:translateY(0); }
+  .lidBot{ bottom:0; transform:translateY(0); }
+  #dream.wake .lidTop{ transform:translateY(-100%); }
+  #dream.wake .lidBot{ transform:translateY(100%); }
+  /* Carta coleccionable */
+  #card{ position:fixed; inset:0; z-index:70; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:18px;
+    background:radial-gradient(circle at 50% 35%, #2a1850ee 0%, #000d 80%); backdrop-filter:blur(2px); }
+  #cardImg{ width:auto; max-width:86%; max-height:62vh; image-rendering:pixelated; border-radius:10px;
+    box-shadow:0 10px 30px #000, 0 0 0 2px #ffe9c7; animation:cardIn .6s ease-out, cardFloat 3.2s ease-in-out infinite .6s; }
+  @keyframes cardIn{ from{ transform:scale(.4) rotate(-8deg); opacity:0; } to{ transform:scale(1) rotate(0); opacity:1; } }
+  @keyframes cardFloat{ 0%,100%{ transform:translateY(0) rotate(-1deg);} 50%{ transform:translateY(-8px) rotate(1deg);} }
+  #card .cardBtns{ display:flex; flex-direction:column; align-items:center; gap:8px; width:100%; }
+  #card .btn{ margin:0; }
+  #cardHint{ font-size:11px; color:#ffe9c7cc; letter-spacing:1px; text-align:center; }
+  /* Elección de final */
+  #choiceQ{ color:#ff6fae; font-size:16px; line-height:1.5; letter-spacing:1px; margin-bottom:22px; max-width:340px; text-shadow:0 0 10px #ff6fae55; }
+  #choice .btn{ font-size:14px; letter-spacing:1px; }
+  /* Galería de cartas */
+  #galCount{ margin-bottom:16px; }
+  #galGrid{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; width:min(360px,92%); margin-bottom:18px; }
+  .galCell{ aspect-ratio:3/4; border-radius:8px; overflow:hidden; border:2px solid #ffe9c7; background:#140a28; display:flex; align-items:center; justify-content:center; position:relative; }
+  .galCell img{ width:100%; height:100%; object-fit:cover; image-rendering:pixelated; cursor:pointer; }
+  .galCell.locked{ border-color:#4a3a66; }
+  .galCell .lk{ font-size:26px; opacity:.85; }
+  .galCell .cap{ position:absolute; bottom:0; left:0; right:0; font-size:7.5px; line-height:1.25; padding:3px 2px; background:#000b; color:#ffe9c7; letter-spacing:.3px; }
+  .galCell.locked .cap{ color:#b6a6d6; }
+</style>
+</head>
+<body>
+<canvas class="snow" id="snow"></canvas>
+<div id="stage"><canvas id="game"></canvas></div>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="box" id="mission"><b>MISIÓN</b><span id="missionTxt">—</span></div>
+  <div style="display:flex;gap:8px;align-items:flex-start">
+    <div class="box" id="gifts">🎁 0/10</div>
+    <button id="pauseBtn">❚❚</button>
+  </div>
+</div>
+
+<!-- Controles -->
+<div id="controls">
+  <div id="joyZone"></div>
+  <div id="joy"><div id="knob"></div></div>
+  <button id="actBtn">MIRAR</button>
+</div>
+
+<!-- Diálogo -->
+<div id="dlg">
+  <div class="who" id="dlgWho">MI CARE FISH</div>
+  <div class="txt" id="dlgTxt"></div>
+  <div class="next" id="dlgNext">toca para seguir ▸</div>
+</div>
+<div id="hint"><span id="hintTxt"></span></div>
+
+<!-- Pantalla inicio -->
+<div class="screen" id="start">
+  <h1>CHRISTMAS<br>SECRET</h1>
+  <div class="sub">★ MI CARE FISH · MARIA · SALMON ★</div>
+  <button class="btn" id="btnStart">▶ EMPEZAR</button>
+  <button class="btn alt" id="btnCont">CONTINUAR</button>
+  <button class="btn alt" id="btnGallery">🎴 GALERÍA</button>
+  <button class="btn alt" id="btnSound">SONIDO: ON</button>
+  <div class="tiny">Una pequeña aventura navideña hecha con amor 🧡<br>Muévete con el joystick, usa el botón para mirar y recoger.</div>
+</div>
+
+<!-- Pausa -->
+<div class="screen hide" id="pause">
+  <h1 style="font-size:34px">PAUSA</h1>
+  <button class="btn" id="btnResume">▶ SEGUIR</button>
+  <button class="btn alt" id="btnGalleryP">🎴 CARTAS</button>
+  <button class="btn alt" id="btnSoundP">SONIDO: ON</button>
+  <button class="btn alt" id="btnRestart">REINICIAR</button>
+</div>
+
+<!-- Final -->
+<div class="screen hide" id="ending">
+  <div id="endMsg"></div>
+  <div id="endTitle">THE END — OUR LITTLE FAMILY</div>
+  <button class="btn" id="btnGalleryE" style="margin-top:26px;opacity:0;transition:opacity 1.5s">🎴 VER COLECCIÓN</button>
+  <button class="btn alt hide" id="btnSecret" style="margin-top:10px;opacity:0;transition:opacity 1.2s">👽 FINAL SECRETO</button>
+</div>
+
+<!-- Galería de cartas -->
+<div class="screen hide" id="gallery">
+  <h1 style="font-size:28px">🎴 COLECCIÓN</h1>
+  <div id="galCount" class="sub">0 / 5 cartas</div>
+  <div id="galGrid"></div>
+  <button class="btn alt" id="galClose">▸ VOLVER</button>
+</div>
+
+<!-- Escena sueño -->
+<div id="dream" class="hide">
+  <div id="dreamTxt">¿Fue un sueño?</div>
+  <div id="dreamSub">...o solo el comienzo. ❤️🐈</div>
+  <button class="btn" id="btnReplay2">DESPERTAR ☕</button>
+  <div class="lid lidTop"></div>
+  <div class="lid lidBot"></div>
+</div>
+
+<!-- Carta coleccionable (regalo 10) -->
+<div id="card" class="hide">
+  <img id="cardImg" alt="Carta de Navidad: Salmon y Maria abrazados">
+  <div class="cardBtns">
+    <button class="btn" id="cardSave">💾 GUARDAR IMAGEN</button>
+    <button class="btn alt" id="cardClose">SEGUIR ▸</button>
+  </div>
+  <div id="cardHint">En el celular: mantén presionada la imagen para guardarla 📲</div>
+</div>
+
+<!-- Elección de final -->
+<div class="screen hide" id="choice">
+  <div id="choiceQ">Maria: «¿Y si hoy decides tú? ¿Qué hacemos, mi amor?»</div>
+  <button class="btn" id="chA">🌍 Salgamos a la superficie</button>
+  <button class="btn" id="chB">🏠 Quedémonos escondidos un día más</button>
+  <button class="btn" id="chC">❓ ¿De qué nos escondemos?</button>
+</div>
+
+<div class="credit">para Mi Care Fish ❤️ con amor, Maria &amp; Salmon</div>
+
+<script>
+"use strict";
+/* ===================== CONFIG / STATE ===================== */
+const RW=180, RH=320, WALL=12;           // room logical size + wall thickness
+const SPEED=58;                           // player speed (units/sec)
+const G=document.getElementById('game');
+const ctx=G.getContext('2d');
+let scale=1, offX=0, offY=0, dpr=1;
+
+const SAVEKEY='christmas_secret_save_v1';
+let soundOn=true;
+
+const save={ room:'sala', px:90, py:250, dir:'down',
+  gifts:{}, notes:{}, salmonFound:false, secretUnlocked:false,
+  mariaSpawned:false, done:false, step:0, seenIntro:false,
+  cardShown:false, epilogue:false, done2:false,
+  apagon:false, candles:{}, hidden:false, chose:'', pizzaFound:false, cards:{}, breakfast:false };
+
+/* ---- Terror / apagón: posiciones y entidades ---- */
+// El apagón ocurre en el REFUGIO (casa pequeña y acogedora): ref_sala, ref_cocina, ref_hab
+const CANDLES=[ {id:'cd1',room:'ref_sala',x:30,y:80}, {id:'cd2',room:'ref_cocina',x:128,y:100}, {id:'cd3',room:'ref_hab',x:92,y:100} ];
+const HIDES=[ {id:'h1',room:'ref_sala',x:84,y:242,spot:'sofá'}, {id:'h2',room:'ref_hab',x:38,y:82,spot:'clóset'},
+              {id:'h3',room:'ref_cocina',x:80,y:150,spot:'mesa'} ];
+let sombra={x:90,y:30,tx:90,ty:30}, sombraFrozen=false, scareFlash=0, sombraShow=0, sombraTimer=6;
+
+/* ===================== ROOMS ===================== */
+// door zones use room-local coords; items too. solids = furniture collision rects.
+const ROOMS={
+  sala:{ name:'SALA', floor:'#3a2a1c', rug:'#6b2334',
+    doors:[ {x:84,y:RH-WALL-4,w:28,h:10,to:'pasillo',sx:90,sy:30} ],
+    solids:[ {x:72,y:22,w:36,h:40,d:'tree'}, {x:14,y:70,w:34,h:24,d:'fireplace'},
+             {x:120,y:150,w:46,h:26,d:'sofa'}, {x:20,y:150,w:30,h:20,d:'tv'},
+             {x:70,y:210,w:40,h:22,d:'table'} ],
+    items:[ {id:'g1',t:'gift',x:60,y:66}, {id:'g2',t:'gift',x:120,y:70}, {id:'g3',t:'gift',x:92,y:60},
+            {id:'n1',t:'note',x:34,y:120,who:'nota',lines:['«Mi amor, bienvenido a casa 🎄»','«Preparé una pequeña aventura para ti.»','«Recorre cada rincón... hay sorpresas escondidas, igual que tú escondes mi sonrisa.»']} ] },
+
+  pasillo:{ name:'PASILLO', floor:'#2b2436', rug:'#1f1a2e',
+    doors:[ {x:84,y:4,w:28,h:10,to:'sala',sx:90,sy:RH-WALL-22},
+            {x:4,y:150,w:10,h:28,to:'cocina',sx:RW-WALL-20,sy:160},
+            {x:RW-14,y:150,w:10,h:28,to:'habitacion',sx:WALL+20,sy:160},
+            {x:84,y:RH-WALL-4,w:28,h:10,to:'bano',sx:90,sy:30},
+            {x:RW-14,y:40,w:10,h:26,to:'secreta',sx:WALL+18,sy:150,secret:true} ],
+    solids:[ {x:30,y:60,w:24,h:16,d:'pic'}, {x:126,y:95,w:24,h:16,d:'pic'} ],
+    items:[ {id:'g4',t:'gift',x:40,y:230}, {id:'g5',t:'gift',x:140,y:235},
+            {id:'n2',t:'note',x:90,y:120,who:'nota',lines:['«¿Recuerdas nuestra primera Navidad juntos? ❤️»','«Y míranos ahora, un año más escribiendo nuestra historia.»','«Esta vez somos tres: tú, yo y nuestro querido Salmon. Una pequeña familia con muchas aventuras y recuerdos por crear.»','«Los amo. ❤️🐈»']} ] },
+
+  cocina:{ name:'COCINA', floor:'#2e3326', rug:'#3a4030',
+    doors:[ {x:RW-14,y:150,w:10,h:28,to:'pasillo',sx:WALL+20,sy:160} ],
+    solids:[ {x:16,y:24,w:30,h:26,d:'fridge'}, {x:60,y:22,w:30,h:22,d:'stove'},
+             {x:100,y:24,w:40,h:20,d:'counter'}, {x:60,y:120,w:46,h:30,d:'table'},
+             {x:20,y:250,w:24,h:16,d:'bowl'} ],
+    items:[ {id:'g6',t:'gift',x:120,y:200}, {id:'g7',t:'gift',x:40,y:200},
+            {id:'n3',t:'note',x:96,y:180,who:'nota',lines:['«Gracias por cada desayuno, cada café, cada "buenos días".»','«Contigo hasta lo simple sabe mejor. 🧡»']} ] },
+
+  habitacion:{ name:'HABITACIÓN', floor:'#2a2440', rug:'#3b2f5c',
+    doors:[ {x:4,y:150,w:10,h:28,to:'pasillo',sx:RW-WALL-20,sy:160} ],
+    solids:[ {x:96,y:210,w:64,h:64,d:'bed'}, {x:70,y:216,w:20,h:16,d:'night'},
+             {x:20,y:24,w:30,h:46,d:'wardrobe'}, {x:120,y:30,w:22,h:30,d:'mirror'} ],
+    items:[ {id:'g8',t:'gift',x:40,y:120}, {id:'g9',t:'gift',x:150,y:120},
+            {id:'n4',t:'note',x:40,y:200,who:'nota',lines:['«Mi lugar favorito del mundo no es un lugar...»','«es cualquier sitio donde estés tú (y Salmon roncando).»']},
+            {id:'salmon',t:'salmon',x:86,y:254} ] },
+
+  bano:{ name:'BAÑO', floor:'#223b3a', rug:'#2c4a49',
+    doors:[ {x:84,y:4,w:28,h:10,to:'pasillo',sx:90,sy:RH-WALL-22} ],
+    solids:[ {x:18,y:26,w:26,h:20,d:'sink'}, {x:120,y:26,w:26,h:30,d:'toilet'},
+             {x:60,y:200,w:60,h:70,d:'shower'} ],
+    items:[ {id:'g10',t:'gift',x:40,y:150},
+            {id:'n5',t:'note',x:130,y:150,who:'nota',lines:['«Última nota... ya casi, teyo.»','«Cuando lo encuentres todo, Salmon te mostrará un secreto. Síguelo. 🐾»']} ] },
+
+  secreta:{ name:'???', floor:'#1a0f26', rug:'#2a1840',
+    doors:[ {x:4,y:150,w:10,h:28,to:'pasillo',sx:RW-WALL-20,sy:150} ],
+    solids:[ {x:74,y:30,w:34,h:40,d:'tree'} ],
+    items:[ {id:'secret',t:'secretheart',x:90,y:150} ] },
+
+  // ===== REFUGIO: casa pequeña y acogedora (solo en el apagón) =====
+  ref_sala:{ name:'REFUGIO · SALITA', floor:'#6b4a2c', rug:'#2f6a4a',
+    doors:[ {x:4,y:150,w:10,h:28,to:'ref_cocina',sx:RW-WALL-24,sy:160},
+            {x:RW-14,y:150,w:10,h:28,to:'ref_hab',sx:WALL+24,sy:160} ],
+    solids:[ {x:62,y:16,w:56,h:12,d:'window'}, {x:14,y:34,w:34,h:24,d:'fireplace'},
+             {x:122,y:24,w:38,h:42,d:'tree'}, {x:58,y:230,w:52,h:24,d:'sofa'},
+             {x:150,y:40,w:14,h:16,d:'lantern'}, {x:124,y:60,w:16,h:12,d:'giftpile'},
+             {x:16,y:98,w:16,h:20,d:'teddy'}, {x:150,y:96,w:14,h:22,d:'plant'},
+             {x:92,y:122,w:18,h:10,d:'catbed'} ],
+    items:[] },
+
+  ref_cocina:{ name:'REFUGIO · COCINITA', floor:'#5a4a30', rug:'#6b5a3a',
+    doors:[ {x:RW-14,y:150,w:10,h:28,to:'ref_sala',sx:WALL+26,sy:160} ],
+    solids:[ {x:16,y:24,w:28,h:24,d:'fridge'}, {x:56,y:22,w:28,h:22,d:'stove'},
+             {x:96,y:24,w:40,h:20,d:'counter'}, {x:60,y:118,w:44,h:28,d:'table'},
+             {x:150,y:120,w:14,h:16,d:'lantern'}, {x:16,y:98,w:14,h:22,d:'plant'},
+             {x:118,y:232,w:16,h:10,d:'bowl'} ],
+    items:[ {id:'pizza',t:'pizza',x:36,y:236} ] },
+
+  ref_hab:{ name:'REFUGIO · RINCÓN', floor:'#4a3a28', rug:'#355a7a',
+    doors:[ {x:4,y:150,w:10,h:28,to:'ref_sala',sx:RW-WALL-26,sy:160} ],
+    solids:[ {x:60,y:16,w:64,h:12,d:'window'}, {x:22,y:24,w:30,h:46,d:'wardrobe'},
+             {x:100,y:210,w:56,h:58,d:'bed'}, {x:150,y:118,w:14,h:16,d:'lantern'},
+             {x:118,y:150,w:22,h:16,d:'chest'}, {x:150,y:30,w:16,h:30,d:'bookshelf'},
+             {x:66,y:152,w:18,h:10,d:'catbed'}, {x:16,y:118,w:14,h:22,d:'plant'} ],
+    items:[] },
+
+  epilogo:{ name:'LA MAÑANA SIGUIENTE', floor:'#2e2336', rug:'#3a2d4c',
+    doors:[ {x:4,y:150,w:10,h:28,to:'epi_cocina',sx:RW-WALL-20,sy:160} ],
+    solids:[ {x:60,y:116,w:60,h:34,d:'table'}, {x:18,y:30,w:34,h:44,d:'tree'},
+             {x:122,y:34,w:24,h:30,d:'mirror'}, {x:124,y:150,w:24,h:30,d:'sofa'} ],
+    items:[ {id:'desayuno',t:'desayuno',x:90,y:162} ] },
+
+  epi_cocina:{ name:'LA COCINA', floor:'#2e3326', rug:'#3a4030',
+    doors:[ {x:RW-14,y:150,w:10,h:28,to:'epilogo',sx:WALL+20,sy:160} ],
+    solids:[ {x:16,y:24,w:30,h:26,d:'fridge'}, {x:60,y:22,w:30,h:22,d:'stove'},
+             {x:100,y:24,w:40,h:20,d:'counter'}, {x:60,y:120,w:46,h:30,d:'table'},
+             {x:20,y:250,w:24,h:16,d:'bowl'} ],
+    items:[ {id:'salero',t:'salero',x:118,y:54} ] },
+
+  // ===== FINALES JUGABLES (te mueves e interactúas) =====
+  final_A:{ name:'LA SUPERFICIE ☀️', final:'A', floor:'#e9f2ff', rug:'#d7e8ff', doors:[],
+    solids:[ {x:14,y:30,w:30,h:46,d:'pinetree'}, {x:138,y:26,w:32,h:50,d:'pinetree'},
+             {x:118,y:208,w:34,h:28,d:'snowman'}, {x:24,y:210,w:16,h:14,d:'giftpile'} ],
+    items:[ {id:'fa',t:'finalheart',x:90,y:172} ] },
+
+  final_B:{ name:'EL REFUGIO ❤️', final:'B', floor:'#5a3b24', rug:'#7a2f3a', doors:[],
+    solids:[ {x:60,y:16,w:60,h:12,d:'window'}, {x:14,y:30,w:40,h:28,d:'fireplace'},
+             {x:118,y:26,w:40,h:44,d:'tree'}, {x:52,y:234,w:58,h:22,d:'sofa'},
+             {x:150,y:96,w:14,h:22,d:'plant'}, {x:18,y:120,w:18,h:10,d:'catbed'} ],
+    items:[ {id:'fb',t:'finalheart',x:90,y:172} ] },
+
+  final_C:{ name:'POR SIEMPRE ♾️', final:'C', floor:'#140a28', rug:'#241046', doors:[],
+    solids:[ {x:150,y:40,w:14,h:16,d:'lantern'}, {x:18,y:44,w:14,h:16,d:'lantern'} ],
+    items:[ {id:'fc',t:'finalheart',x:90,y:172} ] },
+
+  final_D:{ name:'ABDUCCIÓN 👽', final:'D', floor:'#0a1a12', rug:'#10361f', doors:[],
+    solids:[ {x:14,y:214,w:30,h:44,d:'pinetree'}, {x:138,y:210,w:32,h:48,d:'pinetree'},
+             {x:118,y:216,w:34,h:26,d:'snowman'} ],
+    items:[ {id:'fd',t:'finalheart',x:90,y:150} ] }
+};
+
+/* ===================== INPUT ===================== */
+const input={x:0,y:0,act:false};
+const keys={};
+addEventListener('keydown',e=>{ keys[e.key.toLowerCase()]=true; if(['e',' '].includes(e.key.toLowerCase())) pressAction(); });
+addEventListener('keyup',e=>{ keys[e.key.toLowerCase()]=false; });
+
+const joy=document.getElementById('joy'), knob=document.getElementById('knob'), joyZone=document.getElementById('joyZone');
+let joyId=null, joyCx=0, joyCy=0;
+function startJoy(e){ const t=e.changedTouches?e.changedTouches[0]:e; joyId=t.identifier??'m'; joyCx=t.clientX; joyCy=t.clientY;
+  joy.style.display='block'; joy.style.left=(joyCx-60)+'px'; joy.style.top=(joyCy-60)+'px'; knob.style.left='50%'; knob.style.top='50%'; }
+function moveJoy(cx,cy){ let dx=cx-joyCx, dy=cy-joyCy; const r=Math.hypot(dx,dy), max=48;
+  if(r>max){ dx=dx/r*max; dy=dy/r*max; } knob.style.left=(60+dx)+'px'; knob.style.top=(60+dy)+'px';
+  const dead=8; input.x=Math.abs(dx)<dead&&Math.abs(dy)<dead?0:dx/max; input.y=Math.abs(dx)<dead&&Math.abs(dy)<dead?0:dy/max; }
+function endJoy(){ joyId=null; joy.style.display='none'; input.x=0; input.y=0; }
+joyZone.addEventListener('touchstart',e=>{ e.preventDefault(); if(joyId===null) startJoy(e); },{passive:false});
+addEventListener('touchmove',e=>{ for(const t of e.changedTouches) if(t.identifier===joyId){ e.preventDefault(); moveJoy(t.clientX,t.clientY);} },{passive:false});
+addEventListener('touchend',e=>{ for(const t of e.changedTouches) if(t.identifier===joyId) endJoy(); });
+addEventListener('touchcancel',e=>{ for(const t of e.changedTouches) if(t.identifier===joyId) endJoy(); });
+// mouse fallback (desktop)
+joyZone.addEventListener('mousedown',e=>{ startJoy(e); const mm=ev=>moveJoy(ev.clientX,ev.clientY), mu=()=>{endJoy();removeEventListener('mousemove',mm);removeEventListener('mouseup',mu);}; addEventListener('mousemove',mm); addEventListener('mouseup',mu); });
+
+document.getElementById('actBtn').addEventListener('click',pressAction);
+
+/* ===================== AUDIO (8-bit) ===================== */
+let AC=null, musicTimer=null;
+function audio(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return AC; }
+function beep(freq,dur,type='square',vol=0.06){ if(!soundOn) return; const ac=audio(); if(!ac) return;
+  const o=ac.createOscillator(), g=ac.createGain(); o.type=type; o.frequency.value=freq;
+  g.gain.value=vol; o.connect(g); g.connect(ac.destination); const t=ac.currentTime;
+  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.0001,t+dur); o.start(t); o.stop(t+dur); }
+function sfxStep(){ beep(140,0.05,'square',0.03); }
+function sfxPick(){ beep(660,0.08); setTimeout(()=>beep(880,0.1),70); setTimeout(()=>beep(1180,0.12),150); }
+function sfxDoor(){ beep(300,0.08,'triangle',0.05); setTimeout(()=>beep(200,0.1,'triangle',0.05),80); }
+function sfxNote(){ beep(520,0.09,'triangle'); setTimeout(()=>beep(780,0.12,'triangle'),90); }
+function sfxMeow(){ beep(700,0.12,'sawtooth',0.05); setTimeout(()=>beep(520,0.18,'sawtooth',0.05),120); }
+// Jingle Bells loop (melody only)
+const MEL=[659,659,659,0,659,659,659,0,659,784,523,587,659,0,0,0,
+          698,698,698,698,698,659,659,659,659,587,587,659,587,0,784,0];
+let melStep=0, slow=false;
+function startMusic(slowMode=false){ stopMusic(); slow=slowMode; if(!soundOn) return; const ac=audio(); if(!ac) return; if(ac.state==='suspended') ac.resume();
+  const tempo=slow?430:230; melStep=0;
+  musicTimer=setInterval(()=>{ const n=MEL[melStep%MEL.length]; if(n) beep(slow?n/2:n, tempo/1000*0.9,'square',0.045); melStep++; },tempo); }
+function stopMusic(){ if(musicTimer){ clearInterval(musicTimer); musicTimer=null; } }
+
+/* ===================== PERSISTENCE ===================== */
+function persist(){ try{ localStorage.setItem(SAVEKEY,JSON.stringify(save)); }catch(e){} window.claude?.hot?.snapshot?.(()=>({save,soundOn})); }
+function loadSave(){ try{ const s=localStorage.getItem(SAVEKEY); if(s) return JSON.parse(s); }catch(e){} return null; }
+
+/* ===================== GAME FLOW ===================== */
+let scene='start';     // start | play | dialogue | pause | ending | transition
+let dlgQueue=[], dlgOnEnd=null;
+let fade=0, fadeDir=0, fadeNext=null;
+
+function missionText(){
+  const ng=Object.keys(save.gifts).length, nn=Object.keys(save.notes).length;
+  if(save.room&&save.room.indexOf('final_')===0) return 'Pasea con los tres 🎄 y toca el 💗 para tu final.';
+  if(save.chose) return '¡Feliz Navidad! ❤️';
+  if(save.apagon) return '🕯️ Enciende las 3 velas ('+Object.keys(save.candles).length+'/3). Algo ronda en la oscuridad...';
+  if(save.epilogue) return save.breakfast ? 'Trae el salero de la cocina 🧂' : 'Desayuna huevos con tocino 🍳 (acércate al plato).';
+  if(save.done) return '¡Feliz Navidad! 🎄';
+  if(save.mariaSpawned) return isChristmasTime() ? 'Ve a la SALA con Maria, junto al árbol.' : 'Todo listo 🎄 La magia llega el 24 dic a las 11 p.m.';
+  if(save.secretUnlocked && !save.mariaSpawned) return 'Descubre la sorpresa en la habitación secreta.';
+  if(save.salmonFound && ng>=10 && nn>=5) return 'Salmon abrió una puerta secreta en el PASILLO. ¡Síguelo!';
+  if(!save.salmonFound) return 'Encuentra a Salmon (nuestro gato naranja).';
+  return 'Reúne los 10 regalos y lee las notas de Maria.';
+}
+function refreshHUD(){ document.getElementById('missionTxt').textContent=missionText();
+  document.getElementById('gifts').textContent='🎁 '+Object.keys(save.gifts).length+'/10'; }
+
+function checkSecret(){
+  const ng=Object.keys(save.gifts).length, nn=Object.keys(save.notes).length;
+  if(!save.secretUnlocked && save.salmonFound && ng>=10 && nn>=5){
+    save.secretUnlocked=true;
+    queueDialogue('salmon','SALMON',['¡Miau! 🐾','(Salmon corre al pasillo y empuja una pared... ¡se abre una puerta secreta!)']);
+  }
+}
+
+function enterRoom(name,sx,sy){ save.room=name; save.px=sx; save.py=sy; input.x=0; input.y=0; }
+
+function pressAction(){
+  const ac=audio(); if(ac&&ac.state==='suspended') ac.resume();
+  if(scene==='dialogue'){ advanceDialogue(); return; }
+  if(scene!=='play') return;
+  if(save.hidden){ save.hidden=false; flash('Sales del escondite'); return; }
+  // find nearest interactable in range
+  const r=ROOMS[save.room]; let best=null,bd=22;
+  for(const it of r.items){ if(isTaken(it)) continue; const d=Math.hypot(it.x-save.px,it.y-(save.py-4)); if(d<bd){ bd=d; best=it; } }
+  if(best) interact(best);
+}
+function isTaken(it){
+  // durante el apagón, regalos/notas/salmon/corazón NO aparecen
+  if(save.apagon && (it.t==='gift'||it.t==='note'||it.t==='salmon'||it.t==='secretheart')) return true;
+  if(it.t==='gift') return !!save.gifts[it.id];
+  if(it.t==='note') return !!save.notes[it.id];
+  if(it.t==='salmon') return save.salmonFound; if(it.t==='secretheart') return save.done;
+  if(it.t==='desayuno') return !!save.breakfast;
+  if(it.t==='salero') return !save.breakfast || save.apagon;
+  if(it.t==='candle') return !!save.candles[it.id];
+  if(it.t==='pizza') return !!save.pizzaFound; // la pizza vive en el refugio
+  if(it.t==='finalheart') return false;        // siempre interactuable
+  if(it.t==='hide') return false; return false; }
+
+function interact(it){
+  if(it.t==='gift'){ save.gifts[it.id]=1; sfxPick(); const n=Object.keys(save.gifts).length;
+    flash('🎁 Regalo '+n+'/10'); refreshHUD(); persist();
+    if(n>=10 && !save.cardShown){ save.cardShown=true; persist(); showGiftCard(); return; } // la carta se muestra; checkSecret corre al cerrarla
+    checkSecret(); return; }
+  if(it.t==='note'){ save.notes[it.id]=1; sfxNote(); queueDialogue('nota','NOTA DE MARIA',it.lines); refreshHUD(); persist(); checkSecret(); return; }
+  if(it.t==='salmon'){ save.salmonFound=true; sfxMeow();
+    queueDialogue('salmon','SALMON',['¡Miau! 🐈','(Salmon, el gatito naranja, sale de debajo de la cama y se restriega en tus piernas.)','Parece que quiere mostrarte algo...']);
+    refreshHUD(); persist(); checkSecret(); return; }
+  if(it.t==='secretheart'){ // trigger Maria to appear in sala
+    save.mariaSpawned=true; sfxNote();
+    queueDialogue('nota','UNA FOTO Y UNA LLAVE',['Encuentras una foto de ustedes tres... y una notita:','«Ya casi, teyo. Vuelve a la sala. Te amo. — Maria 🧡»'],()=>{ refreshHUD(); persist(); });
+    return; }
+  if(it.t==='desayuno'){ save.breakfast=true; persist(); sfxNote();
+    queueDialogue('maria','MARIA',[
+      'Mmm, qué rico... gracias, teyo. ❤️',
+      'Oye... al huevo le faltó sal. 🍳',
+      '¿Me traes el salero de la cocina? Porfa. 🧂'
+    ], ()=>{ refreshHUD(); flash('Ve a la cocina por el salero 🧂'); });
+    return; }
+  if(it.t==='salero'){ sfxPick(); beep(300,0.1,'square',0.05);
+    queueDialogue('','MI CARE FISH',[
+      'Aquí está el salero. 🧂',
+      'Ya voy, teyo...',
+      '¿Eh? ¿Por qué titila la luz?',
+      '(¡CLAC! — todo se queda a oscuras.) 🌑'
+    ], startApagon);
+    return; }
+  if(it.t==='candle'){ save.candles[it.id]=1; sfxPick(); beep(880,0.18,'triangle',0.05);
+    const n=Object.keys(save.candles).length; flash('Vela encendida 🕯️ ('+n+'/3)'); refreshHUD(); persist();
+    if(n>=3) revealApagon(); return; }
+  if(it.t==='hide'){ save.hidden=true; sfxNote(); flash('Te escondes 🤫'); return; }
+  if(it.t==='pizza'){ save.pizzaFound=true; persist(); flash('🍕 ¡Una sorpresa!'); showSalmonCard(); return; }
+  if(it.t==='finalheart'){ sfxNote(); beep(880,0.2,'triangle',0.05);
+    let pf=pendingFinal; if(!pf && save.room.indexOf('final_')===0){ const w=save.room.slice(6); const d=finalData(w); pf={which:w,msg:d.msg,title:d.title}; }
+    if(pf) showFinal(pf.msg,pf.title); return; }
+}
+
+/* dialogue */
+function queueDialogue(who,title,lines,onEnd){ scene='dialogue'; dlgQueue=lines.slice(); dlgOnEnd=onEnd||null;
+  const w=document.getElementById('dlgWho'); w.className='who '+who; w.textContent=title;
+  document.getElementById('dlg').style.display='block'; nextDialogueLine(); }
+function nextDialogueLine(){ typeLine(dlgQueue.shift()); }
+let typing=null;
+function typeLine(line){ const el=document.getElementById('dlgTxt'); el.textContent=''; let i=0; clearInterval(typing);
+  document.getElementById('dlgNext').style.visibility='hidden';
+  typing=setInterval(()=>{ el.textContent=line.slice(0,++i); if(i>=line.length){ clearInterval(typing); typing=null; document.getElementById('dlgNext').style.visibility='visible'; } },18); }
+function advanceDialogue(){ if(typing){ // terminar de escribir al instante
+    clearInterval(typing); typing=null; document.getElementById('dlgTxt').textContent=curFull;
+    document.getElementById('dlgNext').style.visibility='visible'; return; }
+  if(dlgQueue.length){ nextDialogueLine(); } else { endDialogue(); } }
+// tocar el cuadro de diálogo (o cualquier parte de él) avanza
+document.getElementById('dlg').addEventListener('click',()=>{ if(scene==='dialogue') advanceDialogue(); });
+document.getElementById('dlg').addEventListener('touchstart',function(e){ if(scene==='dialogue'){ e.preventDefault(); advanceDialogue(); } },{passive:false});
+let curFull='';
+// wrap typeLine to remember full line
+const _typeLine=typeLine; typeLine=function(line){ curFull=line; _typeLine(line); };
+function endDialogue(){ document.getElementById('dlg').style.display='none'; const cb=dlgOnEnd; dlgOnEnd=null; scene='play';
+  if(cb) cb();
+  // reaching sala with maria -> ending handled in update
+}
+
+function flash(msg){ const h=document.getElementById('hint'),t=document.getElementById('hintTxt'); t.textContent=msg; h.style.display='block';
+  clearTimeout(flash._t); flash._t=setTimeout(()=>{ h.style.display='none'; },1400); }
+
+/* ===================== UPDATE ===================== */
+let last=0;
+function loop(ts){ const dt=Math.min(0.05,(ts-last)/1000||0); last=ts;
+  if(scene==='play') update(dt);
+  render(); requestAnimationFrame(loop); }
+
+let stepTimer=0;
+function update(dt){
+  // keyboard
+  let kx=0,ky=0; if(keys['arrowleft']||keys['a'])kx-=1; if(keys['arrowright']||keys['d'])kx+=1;
+  if(keys['arrowup']||keys['w'])ky-=1; if(keys['arrowdown']||keys['s'])ky+=1;
+  let vx=input.x+kx, vy=input.y+ky; if(save.hidden){ vx=0; vy=0; } const m=Math.hypot(vx,vy); if(m>1){ vx/=m; vy/=m; }
+  if(Math.abs(vx)>Math.abs(vy)) save.dir=vx<0?'left':(vx>0?'right':save.dir); else save.dir=vy<0?'up':(vy>0?'down':save.dir);
+
+  const r=ROOMS[save.room];
+  // collide: feet box 10x7
+  const fw=10,fh=7, fy=save.py-3;
+  let nx=save.px+vx*SPEED*dt;
+  if(!hitsAt(nx,save.py,fw,fh,fy,r)) save.px=nx;
+  let ny=save.py+vy*SPEED*dt;
+  if(!hitsAt(save.px,ny,fw,fh,ny-3,r)) save.py=ny;
+  // clamp
+  save.px=Math.max(WALL+fw/2, Math.min(RW-WALL-fw/2, save.px));
+  save.py=Math.max(WALL+8, Math.min(RH-WALL, save.py));
+
+  // steps sfx
+  if(m>0.1){ stepTimer-=dt; if(stepTimer<=0){ sfxStep(); stepTimer=0.28; } } else stepTimer=0;
+
+  // doors
+  for(const d of r.doors){ if(d.secret && (!save.secretUnlocked || save.apagon)) continue;
+    if(save.px>d.x-10 && save.px<d.x+d.w+10 && save.py>d.y-10 && save.py<d.y+d.h+10){ goDoor(d); break; } }
+
+  // ---- apagón: La Sombra NO persigue; solo cruza y asusta de vez en cuando ----
+  if(save.apagon && !sombraFrozen){
+    sombraTimer-=dt;
+    if(sombraShow>0){ sombraShow-=dt; const d=Math.hypot(sombra.tx-sombra.x,sombra.ty-sombra.y)||1;
+      sombra.x+=(sombra.tx-sombra.x)/d*58*dt; sombra.y+=(sombra.ty-sombra.y)/d*58*dt; }
+    if(sombraTimer<=0){ sombraTimer=5+Math.random()*4; doScare(); }
+  }
+
+  // reached sala with maria -> ending (solo en Nochebuena / medianoche del 24 dic)
+  if(save.room==='sala' && save.mariaSpawned && !save.done){
+    const mx=96,my=70; if(Math.hypot(save.px-mx,save.py-(my+14))<26){
+      if(isChristmasTime()) triggerEnding(); else showXmasLock();
+    }
+  }
+
+  // action button pulse when near something
+  const act=document.getElementById('actBtn'); let near=false,label='MIRAR';
+  for(const it of r.items){ if(isTaken(it)) continue; if(Math.hypot(it.x-save.px,it.y-(save.py-4))<22){ near=true;
+    label=it.t==='gift'?'RECOGER':it.t==='note'?'LEER':it.t==='salmon'?'¡SALMON!':it.t==='desayuno'?'🍳 COMER':it.t==='salero'?'🧂 SALERO':it.t==='cafe'?'☕ CAFÉ':it.t==='candle'?'🕯️ VELA':it.t==='hide'?'🙈 ESCONDER':it.t==='pizza'?'🍕 ABRIR':it.t==='finalheart'?'💗 FINAL':'ABRIR'; break; } }
+  if(save.room==='sala'&&save.mariaSpawned&&!near){ if(Math.hypot(save.px-96,save.py-84)<40){ near=true; label='MARIA'; } }
+  if(save.hidden){ near=true; label='SALIR 🙊'; }
+  act.textContent=label; act.classList.toggle('pulse',near);
+
+  // Salmon follows after found (simple trail in current room, cosmetic)
+}
+function hitsAt(cx,cy,w,h,topY,r){ const l=cx-w/2,rr=cx+w/2,t=topY,b=topY+h;
+  for(const s of r.solids){ if(rr>s.x && l<s.x+s.w && b>s.y && t<s.y+s.h) return true; } return false; }
+function goDoor(d){ if(scene==='transition') return; scene='transition'; sfxDoor(); fadeDir=1; fadeNext=()=>{ enterRoom(d.to,d.sx,d.sy); refreshHUD(); persist();
+    if(save.apagon){ sombra.x=RW/2; sombra.y=WALL+14; sombraShow=0; sombraTimer=5+Math.random()*5; save.hidden=false; }
+    if(save.room==='secreta' && !save._secretHint){ save._secretHint=1; } }; }
+
+function triggerEnding(){ save.done=true; persist(); scene='ending'; stopMusic(); startBurrito();
+  document.getElementById('controls').style.display='none'; document.getElementById('hud').style.display='none';
+  { const et=document.getElementById('endTitle'); et.textContent='NUESTRA PEQUEÑA FAMILIA ❤️🐈'; et.style.opacity='0';
+    const bg=document.getElementById('btnGalleryE'); bg.style.opacity='0'; const bs=document.getElementById('btnSecret'); bs.style.opacity='0'; bs.classList.add('hide'); }
+  const msg=`FELIZ NAVIDAD, MI AMOR ❤️
+
+Esta pequeña aventura representa nuestra pequeña familia.
+
+Gracias por compartir conmigo cada día, cada aventura, cada risa y cada momento.
+
+Si pudiera elegir dónde pasar todas mis navidades, siempre sería contigo.
+
+Tú, yo y nuestro pequeño Salmon.
+
+Te amo, Mi Care Fish.
+
+Con amor,
+Maria y Salmon. 🧡`;
+  const el=document.getElementById('endMsg'); el.textContent=''; document.getElementById('ending').classList.remove('hide');
+  let i=0; const tm=setInterval(()=>{ el.textContent=msg.slice(0,++i); if(i>=msg.length){ clearInterval(tm);
+    document.getElementById('endTitle').style.opacity='1'; setTimeout(startDream,3800);} },42);
+}
+function startDream(){ const dr=document.getElementById('dream'); dr.classList.remove('hide','show','wake');
+  requestAnimationFrame(()=>dr.classList.add('show'));          // todo se apaga (pantalla en negro)
+  setTimeout(()=>{ dr.classList.add('wake');                    // abre los ojos + aparece el texto
+    beep(392,0.5,'sine',0.04); setTimeout(()=>beep(523,0.6,'sine',0.04),260); },2200); }
+
+/* ---- Bloqueo hasta Nochebuena (medianoche del 24 dic) ---- */
+function isChristmasTime(){
+  try{ if(/preview|navidad|test|xmas/i.test(location.search)) return true; }catch(e){}
+  const n=new Date(); return n >= new Date(2026,11,24,23,0,0); // se desbloquea el 24 de diciembre de 2026 a las 11:00 p.m.
+}
+let xmasLockBusy=false;
+function showXmasLock(){ if(xmasLockBusy) return; xmasLockBusy=true;
+  queueDialogue('maria','MARIA',[
+    'Shhh... aún no es la hora, mi amor. 🌙',
+    'Nuestra Navidad empieza el 24 de diciembre, a las 11 de la noche.',
+    'Vuelve junto al árbol a esa hora... te estaré esperando. ❤️🎄'
+  ], ()=>{ save.px=96; save.py=200; input.x=0; input.y=0; xmasLockBusy=false; }); }
+
+/* ---- Epílogo: la mañana del café ---- */
+function startEpilogue(){ save.epilogue=true; save.done2=false; persist();
+  document.getElementById('dream').classList.add('hide');
+  document.getElementById('ending').classList.add('hide');
+  save.room='epilogo'; save.px=90; save.py=272; save.dir='up'; input.x=0; input.y=0;
+  document.getElementById('hud').style.display='flex'; document.getElementById('controls').style.display='block';
+  refreshHUD(); resize(); scene='play'; startMusic(true);
+  queueDialogue('maria','MARIA',['Buenos días, teyo... ☕','Te preparé huevos con tocino y café. 🍳','Ven, siéntate a desayunar conmigo.','(Acércate al plato y pulsa el botón 🍳)']); }
+
+function triggerContinuara(){ save.done2=true; persist(); scene='ending'; stopMusic(); startMusic(true);
+  document.getElementById('controls').style.display='none'; document.getElementById('hud').style.display='none';
+  document.getElementById('dream').classList.add('hide');
+  document.getElementById('endMsg').textContent='';
+  const et=document.getElementById('endTitle'); et.textContent='CONTINUARÁ...'; et.style.opacity='0';
+  document.getElementById('ending').classList.remove('hide');
+  setTimeout(()=>{ et.style.opacity='1'; },300);
+  setTimeout(()=>document.getElementById('btnReplay').style.opacity='1',2000); }
+
+/* ===================== ACTO 2: EL APAGÓN (terror + acción) ===================== */
+const EERIE=[131,0,0,139,0,0,117,0,131,0,98,0,0,110,0,0];
+function startApagonMusic(){ stopMusic(); if(!soundOn) return; const ac=audio(); if(!ac) return; if(ac.state==='suspended') ac.resume();
+  let s=0; musicTimer=setInterval(()=>{ const n=EERIE[s%EERIE.length]; if(n) beep(n,0.55,'sawtooth',0.035); s++; },260); }
+function clearApagonItems(){ for(const k in ROOMS){ ROOMS[k].items=ROOMS[k].items.filter(it=>it.t!=='candle'&&it.t!=='hide'); } }
+function setupApagonItems(){ clearApagonItems();
+  CANDLES.forEach(cd=>{ ROOMS[cd.room].items.push({id:cd.id,t:'candle',x:cd.x,y:cd.y}); });
+  HIDES.forEach(h=>{ ROOMS[h.room].items.push({id:h.id,t:'hide',x:h.x,y:h.y,spot:h.spot}); }); }
+function startApagon(){ save.apagon=true; save.candles={}; save.hidden=false; sombraFrozen=false; scareFlash=0;
+  setupApagonItems(); save.room='ref_sala'; save.px=90; save.py=200; save.dir='down'; input.x=0; input.y=0;
+  sombra.x=90; sombra.y=30; sombraShow=0; sombraTimer=3; persist();
+  document.getElementById('ending').classList.add('hide'); document.getElementById('dream').classList.add('hide');
+  document.getElementById('hud').style.display='flex'; document.getElementById('controls').style.display='block';
+  refreshHUD(); resize(); scene='play'; startApagonMusic();
+  queueDialogue('','MI CARE FISH 😨',['¿Qué...? ¡Se fue la luz en el refugio!','Qué lugar tan pequeño y acogedor... pero a oscuras da escalofríos.','¿Salmon? ¡Salmon! ¿Dónde estás?','(Algo se desliza en la oscuridad... 🌑)','Enciende las 3 velas de la casita... y cuidado con lo que ronda ahí.']); }
+function doScare(){ if(sombraShow>0) return; sombraShow=2.0; scareFlash=0.9;
+  // La Sombra aparece y CRUZA la pantalla cerca de ti (no te alcanza)
+  const side=Math.random()<0.5?-1:1;
+  sombra.x=save.px+side*44; sombra.y=Math.max(WALL+18,Math.min(RH-WALL-12, save.py-6+(Math.random()*16-8)));
+  sombra.tx=save.px-side*44; sombra.ty=sombra.y;
+  beep(120,0.26,'sawtooth',0.07); setTimeout(()=>beep(640,0.12,'square',0.06),90); flash('👀 ¡Algo cruzó en la oscuridad!'); }
+function revealApagon(){ save.apagon=false; sombraFrozen=true; save.hidden=false; stopMusic(); startMusic(false);
+  beep(1047,0.18,'square',0.06); setTimeout(()=>beep(1319,0.2,'square',0.06),120);
+  queueDialogue('salmon','¡ERA SALMON! 🐈',[
+    '(¡La luz vuelve de golpe!)',
+    '(La "sombra" estaba trepada en el árbol de Navidad...)',
+    '¡Era Salmon! Enredado en el espumillón y las luces, con los ojitos brillando. 🐱',
+    '"Casi me matas del susto, gatito travieso... 😹"',
+    '(Salmon cae del árbol con una guirnalda en la cabeza, tan tranquilo.)'
+  ], ()=>{ clearApagonItems(); persist(); showChoices(); }); }
+
+/* ===================== FINALES A ELEGIR ===================== */
+function showChoices(){ scene='choice'; stopMusic(); startMusic(true);
+  document.getElementById('controls').style.display='none'; document.getElementById('hud').style.display='none';
+  document.getElementById('ending').classList.add('hide'); document.getElementById('dream').classList.add('hide');
+  document.getElementById('choice').classList.remove('hide'); }
+function showFinal(msg,title){ scene='ending'; stopMusic(); startMusic(true);
+  document.getElementById('controls').style.display='none'; document.getElementById('hud').style.display='none';
+  document.getElementById('choice').classList.add('hide'); document.getElementById('dream').classList.add('hide');
+  const et=document.getElementById('endTitle'); et.textContent='THE END'; et.style.opacity='0';
+  const el=document.getElementById('endMsg'); el.textContent=''; document.getElementById('btnGalleryE').style.opacity='0';
+  const bs=document.getElementById('btnSecret'); bs.style.opacity='0'; bs.classList.add('hide');
+  document.getElementById('ending').classList.remove('hide');
+  const full=title+'\n\n'+msg;
+  let i=0; const tm=setInterval(()=>{ el.textContent=full.slice(0,++i); if(i>=full.length){ clearInterval(tm);
+    et.style.opacity='1';
+    setTimeout(()=>{ document.getElementById('btnGalleryE').style.opacity='1';
+      if(save.cards.A&&save.cards.B&&save.cards.C&&!save.cards.D){ bs.classList.remove('hide'); requestAnimationFrame(()=>{ bs.style.opacity='1'; }); }
+    },1400);} },38); }
+function finalData(which){
+  const titles={A:'LOS TRES EN LA SUPERFICIE',B:'LOS TRES EN EL REFUGIO',C:'LOS TRES POR SIEMPRE ∞',D:'ABDUCIDO EN NAVIDAD 👽'};
+  const files={A:'los-tres-en-la-superficie.png',B:'los-tres-en-el-refugio.png',C:'los-tres-por-siempre.png',D:'carta-pokemon-abduccion.png'};
+  let title,msg;
+  if(which==='A'){ title='🌟 NUESTRA AVENTURA APENAS EMPIEZA';
+    msg='Salieron juntos, sin saber qué traería el día.\n\nPero daba igual: cualquier mundo es mejor contigo al lado.\n\nY así, los tres, siguieron escribiendo su historia. ❤️'; }
+  else if(which==='B'){ title='💛 NUESTRO PEQUEÑO REFUGIO';
+    msg='Se quedaron. Manta, chocolate y Salmon ronroneando en medio.\n\nNo hacía falta ir a ningún lado.\n\nEl mejor escondite del mundo siempre fue este: a tu lado. 🧡'; }
+  else if(which==='C'){ title='♾️ CONTINUARÁ... PARA SIEMPRE ❤️';
+    msg='Afuera, «ellos» siguen buscando...\n\nPero aquí, en nuestro pequeño refugio, están a salvo.\n\nLogramos escapar, y mientras estemos juntos —tú, yo y Salmon— ningún lugar da miedo.\n\n(Salmon maúlla bajito y se acurruca entre los dos. 🐈)\n\n—No la terminemos nunca, ¿vale?'; }
+  else { title='👽 ¿Y SI SOLO SALIMOS?';
+    msg='—Voy a salir un momentito —dijiste.\n\nDiste tres pasos fuera de casa...\n\n¡y una luz verde te envolvió! 🛸\n\nMaria y Salmon te vieron flotar hacia el cielo, boquiabiertos.\n\n—¡Te guardo la cena! —gritó Maria, saludando.\n\n(Salmon maúlla a las estrellas. Tranquila: volverás... quizá en primavera. 👽🎄)'; }
+  return {title,msg,file:files[which],short:titles[which]}; }
+function playFinal(which){ save.chose=which; save.cards[which]=1; persist();
+  const fd=finalData(which), title=fd.title, msg=fd.msg, titles={[which]:fd.short};
+  // primero la carta coleccionable desbloqueada, luego el final en texto
+  cardFile=fd.file;
+  document.getElementById('cardImg').src=buildFinalCard(which);
+  document.getElementById('gallery').classList.add('hide');
+  document.getElementById('choice').classList.add('hide'); document.getElementById('ending').classList.add('hide');
+  document.getElementById('controls').style.display='none'; document.getElementById('hud').style.display='none';
+  pendingFinal={which,msg,title};
+  cardReturn=()=>enterFinalRoom(which); scene='cardview';
+  document.getElementById('card').classList.remove('hide');
+  flash('🎴 ¡Carta desbloqueada: '+titles[which]+'!'); sfxPick(); setTimeout(()=>beep(988,0.3,'triangle',0.05),200); }
+
+/* ===================== FINALES JUGABLES ===================== */
+let pendingFinal=null, currentFinal=null;
+function enterFinalRoom(which){ currentFinal=which; save.room='final_'+which; save.px=90; save.py=272; save.dir='up'; input.x=0; input.y=0;
+  ['card','ending','choice','gallery','dream','start','pause'].forEach(id=>document.getElementById(id).classList.add('hide'));
+  document.getElementById('hud').style.display='flex'; document.getElementById('controls').style.display='block';
+  refreshHUD(); resize(); scene='play';
+  stopMusic(); if(which==='C') startBurrito(); else startMusic(true);
+  const intro={A:'¡Salieron a la superficie! 🌨️ Pasea con los tres.',B:'En el refugio, juntos y calentitos. 🔥',C:'Bajo las estrellas... para siempre. ✨',D:'«Solo salgo un momento»... 🚪 (algo brilla en el cielo)'};
+  flash(intro[which]); }
+function drawFinalBG(which,t){
+  if(which==='A'){ const g=ctx.createLinearGradient(0,0,0,RH); g.addColorStop(0,'#ffd9a0'); g.addColorStop(0.45,'#9cccff'); g.addColorStop(1,'#dff0ff');
+    ctx.fillStyle=g; ctx.fillRect(0,0,RW,RH);
+    ctx.globalCompositeOperation='lighter'; const sg=ctx.createRadialGradient(RW/2,62,4,RW/2,62,48); sg.addColorStop(0,'rgba(255,240,180,0.9)'); sg.addColorStop(1,'rgba(255,240,180,0)');
+    ctx.fillStyle=sg; ctx.fillRect(0,0,RW,160); ctx.fillStyle='#fff6c8'; ctx.beginPath(); ctx.arc(RW/2,62,16+2*Math.sin(t*2),0,7); ctx.fill(); ctx.globalCompositeOperation='source-over';
+    px(0,232,RW,RH-232,'#eef6ff'); px(0,232,RW,4,'#cfe4ff');
+    ctx.fillStyle='rgba(255,255,255,0.7)'; for(let i=0;i<6;i++){ px(14+i*28,70+((i*13)%30),16,5,'#ffffffcc'); }
+  } else if(which==='B'){ px(0,0,RW,RH,'#2a1a12'); px(WALL,WALL,RW-WALL*2,RH-WALL*2,'#5a3b24');
+    ctx.fillStyle='rgba(60,35,15,0.4)'; for(let y=WALL+10;y<RH-WALL;y+=11) ctx.fillRect(WALL,y,RW-WALL*2,1);
+    px(0,0,RW,WALL,'#3a241a'); px(0,RH-WALL,RW,WALL,'#241610'); px(0,0,WALL,RH,'#311d14'); px(RW-WALL,0,WALL,RH,'#311d14');
+    ctx.globalCompositeOperation='lighter'; const gl=ctx.createRadialGradient(34,52,8,34,52,120); gl.addColorStop(0,'rgba(255,150,50,'+(0.35+0.12*Math.sin(t*6))+')'); gl.addColorStop(1,'rgba(255,150,50,0)');
+    ctx.fillStyle=gl; ctx.fillRect(0,0,RW,RH); ctx.globalCompositeOperation='source-over';
+  } else if(which==='C'){ px(0,0,RW,RH,'#0a0620');
+    ctx.fillStyle='#fff'; for(let i=0;i<64;i++){ const sx3=((i*37)%RW), sy3=((i*53)%250); const tw=0.5+0.5*Math.sin(t*3+i); ctx.globalAlpha=tw; ctx.fillRect(sx3,sy3,1+(i%2),1+(i%2)); }
+    ctx.globalAlpha=1;
+    const shp=(t*60)%280; ctx.globalCompositeOperation='lighter'; ctx.fillStyle='rgba(255,255,255,0.9)'; for(let k=0;k<10;k++) ctx.fillRect(10+shp-k*4,26+k*2,3,1);
+    ctx.fillStyle='rgba(224,168,255,'+(0.55+0.3*Math.sin(t*2))+')'; ctx.font='bold 30px "Courier New",monospace'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('∞',RW/2,52); ctx.globalCompositeOperation='source-over';
+    px(0,250,RW,RH-250,'#140a28');
+  } else { // D — abducción alienígena
+    px(0,0,RW,RH,'#060f09');
+    ctx.fillStyle='#fff'; for(let i=0;i<60;i++){ const sx3=((i*37)%RW), sy3=((i*53)%230); const tw=0.5+0.5*Math.sin(t*3+i); ctx.globalAlpha=tw; ctx.fillRect(sx3,sy3,1+(i%2),1); } ctx.globalAlpha=1;
+    px(0,250,RW,RH-250,'#0a1a10'); px(0,250,RW,3,'#12331f');
+    const ubx=RW/2, uy=32+2*Math.sin(t*2);
+    ctx.globalCompositeOperation='lighter';
+    const beam=ctx.createLinearGradient(0,uy,0,214); beam.addColorStop(0,'rgba(90,255,150,'+(0.34+0.1*Math.sin(t*5))+')'); beam.addColorStop(1,'rgba(90,255,150,0)');
+    ctx.fillStyle=beam; ctx.beginPath(); ctx.moveTo(ubx-10,uy+8); ctx.lineTo(ubx+10,uy+8); ctx.lineTo(ubx+42,214); ctx.lineTo(ubx-42,214); ctx.closePath(); ctx.fill();
+    ctx.globalCompositeOperation='source-over';
+    px(ubx-20,uy,40,7,'#9aa6b8'); px(ubx-20,uy+5,40,3,'#5a6676');
+    ctx.fillStyle='#8affc0'; ctx.beginPath(); ctx.ellipse(ubx,uy-2,12,6,0,0,7); ctx.fill();
+    const ulc=['#ffd23f','#ff6fae','#8affc0']; for(let i=0;i<5;i++) px(ubx-16+i*8,uy+7,3,3,ulc[(i+((t*4)|0))%3]);
+  }
+}
+function drawFinalFX(which,t){
+  if(which==='A'){ ctx.fillStyle='#ffffff'; for(let i=0;i<26;i++){ const fx=((i*53)%RW), fy=((i*71 + t*44)%RH); ctx.fillRect(fx,fy,2,2); } }
+  else if(which==='B'){ ctx.globalCompositeOperation='lighter'; ctx.fillStyle='rgba(255,170,70,0.8)';
+    for(let i=0;i<10;i++){ const ex=30+((i*57)%(RW-60)), ey=RH-20-((t*30+i*40)%180); ctx.fillRect(ex,ey,1,2); } ctx.globalCompositeOperation='source-over'; }
+  else if(which==='D'){ ctx.globalCompositeOperation='lighter'; ctx.fillStyle='rgba(120,255,170,0.85)';
+    for(let i=0;i<16;i++){ const gx=RW/2-18+((i*53)%36), gy=206-((t*46+i*28)%176); ctx.fillRect(gx,gy,2,2); } ctx.globalCompositeOperation='source-over'; }
+  // corazones (todos)
+  ctx.globalCompositeOperation='lighter'; ctx.fillStyle='rgba(255,111,174,0.85)';
+  for(let i=0;i<5;i++){ const hx=26+i*32, hy=RH-26-((t*24+i*34)%90); ctx.fillRect(hx,hy,3,3); ctx.fillRect(hx+4,hy,3,3); ctx.fillRect(hx+1,hy+3,5,3); }
+  ctx.globalCompositeOperation='source-over';
+}
+/* ===================== MÚSICA: MI BURRITO SABANERO (8-bit) ===================== */
+const BURRITO=[ /* "Tu-qui tu-qui tu-qui tu-qui, tu-qui tu-qui tu-qui tá" */
+  587,587,659,659,587,587,523,523, 587,587,659,659,587,0,
+  /* "a-pú-ra-te mi bu-rri-to" */ 659,659,698,659,587,523,587,0,
+  /* "que ya va-mos a lle-gar" */ 523,587,659,587,523,494,523,0,0 ];
+function startBurrito(){ stopMusic(); if(!soundOn) return; const ac=audio(); if(!ac) return; if(ac.state==='suspended') ac.resume();
+  let s=0; const tempo=200; musicTimer=setInterval(()=>{ const n=BURRITO[s%BURRITO.length]; if(n) beep(n,tempo/1000*0.9,'square',0.05); s++; },tempo); }
+
+/* ---- La Sombra + capa de oscuridad ---- */
+function drawSombra(x,y){ x=Math.round(x); y=Math.round(y);
+  // aura rojiza para que se note aun en la oscuridad
+  ctx.globalCompositeOperation='lighter';
+  const au=ctx.createRadialGradient(x,y-12,2,x,y-12,26); au.addColorStop(0,'rgba(180,30,20,0.45)'); au.addColorStop(1,'rgba(180,30,20,0)');
+  ctx.fillStyle=au; ctx.fillRect(x-28,y-40,56,56); ctx.globalCompositeOperation='source-over';
+  // cuerpo (más grande)
+  px(x-9,y-22,18,22,'rgba(10,6,16,0.95)'); px(x-9,y-22,18,5,'rgba(30,16,40,0.95)');
+  px(x-9,y-27,4,6,'rgba(10,6,16,0.95)'); px(x+5,y-27,4,6,'rgba(10,6,16,0.95)'); // cuernos
+  px(x-7,y+0,5,4,'rgba(10,6,16,0.9)'); px(x+2,y+0,5,4,'rgba(10,6,16,0.9)');      // garras/pies
+  // ojos brillantes
+  ctx.globalCompositeOperation='lighter';
+  ctx.fillStyle='rgba(255,90,40,1)'; ctx.fillRect(x-5,y-16,3,3); ctx.fillRect(x+2,y-16,3,3);
+  ctx.fillStyle='rgba(255,220,120,0.9)'; ctx.fillRect(x-4,y-15,1,1); ctx.fillRect(x+3,y-15,1,1);
+  ctx.globalCompositeOperation='source-over'; }
+function drawApagonOverlay(){ const r=ROOMS[save.room];
+  const R=56, grd=ctx.createRadialGradient(save.px,save.py-6,4, save.px,save.py-6,R);
+  grd.addColorStop(0,'rgba(4,3,10,0)'); grd.addColorStop(0.5,'rgba(4,3,10,0.1)'); grd.addColorStop(1,'rgba(2,1,6,0.97)');
+  ctx.fillStyle=grd; ctx.fillRect(0,0,RW,RH);
+  for(const it of r.items){ if(it.t!=='candle') continue; const lit=!!save.candles[it.id];
+    if(lit){ ctx.globalCompositeOperation='lighter'; const fl=0.65+0.35*Math.sin(performance.now()/90+it.x);
+      const gr=ctx.createRadialGradient(it.x,it.y-6,2,it.x,it.y-6,38);
+      gr.addColorStop(0,'rgba(255,180,80,'+(0.5*fl)+')'); gr.addColorStop(1,'rgba(255,120,30,0)');
+      ctx.fillStyle=gr; ctx.fillRect(0,0,RW,RH); ctx.globalCompositeOperation='source-over'; }
+    px(it.x-2,it.y-6,4,8,'#ece0c0'); px(it.x-2,it.y-6,4,2,'#d8c8a0');
+    if(lit){ px(it.x-1,it.y-9,2,3,'#ffd23f'); px(it.x-1,it.y-11,2,2,'#ff9b3d'); }
+    else { px(it.x-1,it.y-7,1,1,'#333'); if((performance.now()/300|0)%2){ ctx.globalCompositeOperation='lighter'; px(it.x-1,it.y-8,2,2,'rgba(255,220,120,0.5)'); ctx.globalCompositeOperation='source-over'; } } }
+  for(const it of r.items){ if(it.t!=='hide') continue; ctx.globalCompositeOperation='lighter'; px(it.x-3,it.y-2,6,2,'rgba(120,180,255,0.22)'); ctx.globalCompositeOperation='source-over'; }
+  if(!sombraFrozen && sombraShow>0) drawSombra(sombra.x,sombra.y);
+  if(!save.hidden && sombraShow>0){ const d=Math.hypot(save.px-sombra.x,(save.py-6)-sombra.y);
+    if(d<46){ const a=(1-d/46)*0.5*(0.6+0.4*Math.sin(performance.now()/120)); ctx.globalCompositeOperation='lighter';
+      const vg=ctx.createRadialGradient(RW/2,RH/2,40,RW/2,RH/2,RH/2); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(200,20,10,'+a+')');
+      ctx.fillStyle=vg; ctx.fillRect(0,0,RW,RH); ctx.globalCompositeOperation='source-over'; } }
+  if(save.hidden){ ctx.fillStyle='#9bd8ff'; ctx.font='6px "Courier New",monospace'; ctx.textAlign='center'; ctx.fillText('ESCONDIDO 🤫',save.px,save.py-22); }
+  if(scareFlash>0){ ctx.fillStyle='rgba(210,30,20,'+(scareFlash*0.55)+')'; ctx.fillRect(0,0,RW,RH); scareFlash-=0.035; if(scareFlash<0) scareFlash=0; } }
+
+/* ---- Accesorios navideños (escena del árbol) ---- */
+function drawSantaHat(x,ty){ x=Math.round(x); ty=Math.round(ty);
+  const r='#d7322f', r2='#ff5a4a', w='#f4f4f8';
+  // cono rojo inclinado hacia un lado
+  px(x-4,ty-6,8,3,r); px(x-4,ty-6,8,1,r2);
+  px(x-2,ty-9,7,3,r);
+  px(x+1,ty-12,5,3,r);
+  px(x+4,ty-14,3,2,r2);
+  // pompón blanco
+  px(x+5,ty-15,4,4,w);
+  // borde de piel blanca sobre la frente
+  px(x-5,ty-3,11,3,w); px(x-5,ty,11,1,'#cfcfda'); }
+function drawJesterCollar(x,ny){ x=Math.round(x); ny=Math.round(ny);
+  px(x-7,ny-1,14,2,'#f4f4f8'); const r='#d7322f';
+  px(x-7,ny+1,3,3,r); px(x-2,ny+1,3,3,r); px(x+4,ny+1,3,3,r);
+  px(x-6,ny+4,1,2,r); px(x-1,ny+4,1,2,r); px(x+5,ny+4,1,2,r);
+  px(x-6,ny+5,2,2,'#ffd23f'); px(x-1,ny+5,2,2,'#ffd23f'); px(x+5,ny+5,2,2,'#ffd23f'); }
+
+/* ---- Carta coleccionable (estilo trading card) ---- */
+let cardFile='feliz-navidad-salmon-y-maria.png';
+function showGiftCard(){ scene='cardview'; stopMusic(); startMusic(true); cardFile='feliz-navidad-salmon-y-maria.png';
+  save.cards.hug=1; persist();
+  document.getElementById('cardImg').src=buildCard();
+  document.getElementById('card').classList.remove('hide');
+  sfxPick(); setTimeout(()=>beep(988,0.3,'triangle',0.05),200); }
+function showSalmonCard(){ scene='cardview'; stopMusic(); startMusic(false); cardFile='nuestro-gatito-salmon.png';
+  save.cards.salmon=1; persist();
+  document.getElementById('cardImg').src=buildSalmonCard();
+  document.getElementById('card').classList.remove('hide');
+  sfxMeow(); setTimeout(()=>beep(880,0.25,'triangle',0.05),220); }
+async function saveCard(){ const url=document.getElementById('cardImg').src, fn=cardFile||'carta-navidad.png';
+  // 1) Dentro del visor de Claude: API de descargas
+  try{ const dl=window.claude?.use ? await window.claude.use('downloads') : null;
+    if(dl){ const blob=await (await fetch(url)).blob(); await dl.save({filename:fn,data:blob}); flash('¡Imagen guardada! 🧡'); return; } }catch(e){}
+  // 2) En GitHub Pages / navegador normal: enlace de descarga
+  try{ const a=document.createElement('a'); a.href=url; a.download=fn; document.body.appendChild(a); a.click(); a.remove(); return; }catch(e){}
+  // 3) Último recurso (móvil): guardar manteniendo presionada la imagen
+  flash('Mantén presionada la imagen para guardarla 📲'); }
+function wrapText(c,text,x,y,maxW,lh){ const words=text.split(' '); let line='',yy=y;
+  for(const w of words){ const t=line?line+' '+w:w; if(c.measureText(t).width>maxW && line){ c.fillText(line,x,yy); line=w; yy+=lh; } else line=t; }
+  if(line) c.fillText(line,x,yy); }
+function drawCardTree(c,x,y){ const P=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(a,b,w,h);};
+  P(x-4,y+78,8,12,'#5a3a1c');
+  for(let i=0;i<4;i++){ const w=66-i*15; P(x-w/2, y+i*21, w, 24, '#1f6b32'); P(x-w/2, y+i*21, w, 4, '#2a8f46'); }
+  P(x-4,y-10,8,10,'#ffd23f');
+  const oc=['#e23b4a','#3b7de2','#fff','#ffd23f'];
+  for(let i=0;i<9;i++) P(x-26+((i*31)%52), y+8+((i*23)%74), 4,4, oc[i%4]); }
+function drawCardHug(c,cx,by){ const P=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(a,b,w,h);};
+  c.fillStyle='rgba(0,0,0,0.3)'; c.fillRect(cx-48,by+2,96,10);
+  // Maria (vestido rosa)
+  P(cx-34,by-70,68,72,'#c2365f'); P(cx-34,by-70,68,8,'#e05a86');
+  P(cx-46,by-42,16,16,'#c2365f'); P(cx+30,by-42,16,16,'#c2365f'); // brazos abrazando
+  P(cx-18,by-110,36,40,'#f0c49a'); // cabeza
+  P(cx-24,by-118,48,22,'#3a2416'); P(cx-28,by-110,8,60,'#3a2416'); P(cx+20,by-110,8,60,'#3a2416'); // pelo castaño largo
+  P(cx-11,by-94,5,5,'#1a1a1a'); P(cx+6,by-94,5,5,'#1a1a1a'); // ojos
+  P(cx-5,by-80,10,3,'#a52a4a'); // sonrisa
+  P(cx-16,by-86,6,4,'#ff9bbf'); P(cx+10,by-86,6,4,'#ff9bbf'); // rubor
+  // Salmon (gato naranja) en sus brazos
+  const sy=by-32, sx=cx+2;
+  P(sx-26,sy-6,50,28,'#e8752e'); P(sx-26,sy-6,50,5,'#ff9b3d'); // cuerpo
+  P(sx-17,sy-6,4,28,'#c75d1f'); P(sx-4,sy-6,4,28,'#c75d1f'); P(sx+9,sy-6,4,28,'#c75d1f'); // rayas
+  P(sx-32,sy-2,24,22,'#e8752e'); P(sx-32,sy-9,6,9,'#e8752e'); P(sx-14,sy-9,6,9,'#e8752e'); // cabeza + orejas
+  P(sx-28,sy+4,4,4,'#1a1a1a'); P(sx-18,sy+4,4,4,'#1a1a1a'); // ojos
+  P(sx-24,sy+11,6,3,'#ffb37a'); // nariz
+  P(sx+24,sy-12,6,6,'#e8752e'); P(sx+28,sy-20,6,10,'#e8752e'); // cola
+  // corazón flotante
+  c.fillStyle='#ff6fae'; P(cx-30,by-134,7,7,'#ff6fae'); P(cx-21,by-134,7,7,'#ff6fae'); P(cx-30,by-129,16,7,'#ff6fae'); P(cx-25,by-123,6,5,'#ff6fae'); }
+function buildCard(){
+  const W=420,H=592, cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  const c=cv.getContext('2d'); c.imageSmoothingEnabled=false; c.textBaseline='middle';
+  const P=(x,y,w,h,col)=>{ c.fillStyle=col; c.fillRect(x,y,w,h); };
+  // borde dorado
+  P(0,0,W,H,'#b8912f'); P(6,6,W-12,H-12,'#f2d774'); P(12,12,W-24,H-24,'#b8912f');
+  P(16,16,W-32,H-32,'#fbf0d8'); // cuerpo crema
+  // cabecera
+  P(28,28,W-56,52,'#1f7a3a'); P(28,28,W-56,6,'#2fae5f');
+  c.fillStyle='#fff'; c.font='bold 22px "Courier New",monospace'; c.textAlign='left'; c.fillText('SALMON & MARIA',40,56);
+  c.fillStyle='#ffd23f'; c.font='bold 15px "Courier New",monospace'; c.textAlign='right'; c.fillText('♡ 24 DIC',W-40,56);
+  // ventana de arte
+  const ax=28, ay=92, aw=W-56, ah=300;
+  P(ax-3,ay-3,aw+6,ah+6,'#b8912f');
+  const g=c.createLinearGradient(0,ay,0,ay+ah); g.addColorStop(0,'#3a2a5c'); g.addColorStop(1,'#241a3c');
+  c.fillStyle=g; c.fillRect(ax,ay,aw,ah);
+  P(ax,ay+ah-54,aw,54,'#5a3a24'); // piso
+  // ventana con nieve
+  P(ax+aw-94,ay+44,74,90,'#2a3a5c'); P(ax+aw-90,ay+48,66,82,'#16233f');
+  c.fillStyle='rgba(255,255,255,0.85)'; for(let i=0;i<14;i++) c.fillRect(ax+aw-88+((i*23)%60), ay+52+((i*37)%74),2,2);
+  drawCardTree(c,ax+42,ay+150);
+  drawCardHug(c, ax+aw/2+6, ay+ah-58);
+  c.fillStyle='#ffe9c7'; for(let i=0;i<10;i++) c.fillRect(ax+12+((i*53)%(aw-24)), ay+50+((i*71)%(ah-160)),2,2);
+  // banner FELIZ NAVIDAD
+  P(ax+26, ay+14, aw-52, 30, '#e23b4a'); P(ax+26, ay+14, aw-52, 5, '#ff5a68');
+  c.fillStyle='#fff'; c.font='bold 18px "Courier New",monospace'; c.textAlign='center'; c.fillText('¡FELIZ NAVIDAD!', ax+aw/2, ay+30);
+  // caja de descripción
+  const bx=28, by=404, bw=W-56, bh=122;
+  P(bx,by,bw,bh,'#fff8e8'); c.strokeStyle='#b8912f'; c.lineWidth=3; c.strokeRect(bx+1,by+1,bw-2,bh-2);
+  c.fillStyle='#c2365f'; c.font='bold 17px "Courier New",monospace'; c.textAlign='left'; c.fillText('❤ ABRAZO NAVIDEÑO', bx+16, by+24);
+  c.fillStyle='#3a2a2a'; c.font='14px "Courier New",monospace';
+  wrapText(c, 'Un abrazo que dura todo el año. Mientras estemos juntos, cualquier lugar es nuestro hogar.', bx+16, by+52, bw-32, 20);
+  // pie
+  P(28,H-50,W-56,22,'#1f1430');
+  c.fillStyle='#ffe9c7'; c.font='13px "Courier New",monospace'; c.textAlign='left'; c.fillText('Nuestra pequeña familia · 2026', 36, H-39);
+  c.fillStyle='#ffd23f'; c.textAlign='right'; c.font='bold 14px "Courier New",monospace'; c.fillText('★ ★ ★', W-36, H-39);
+  return cv.toDataURL('image/png');
+}
+/* ---- Carta SOLO de Salmon (easter egg de la pizza) ---- */
+function drawBigSalmon(c,cx,by){ const P=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(a,b,w,h);};
+  c.fillStyle='rgba(0,0,0,0.28)'; c.fillRect(cx-40,by+2,80,10);
+  const o='#e8752e', o2='#ff9b3d', st='#c75d1f';
+  P(cx-34,by-54,68,56,o); P(cx-34,by-54,68,8,o2);          // cuerpo
+  P(cx-16,by-34,32,34,'#ffb37a');                           // panza
+  P(cx-26,by-54,5,40,st); P(cx+21,by-54,5,40,st);           // rayas
+  P(cx-20,by-8,10,8,o); P(cx+10,by-8,10,8,o); P(cx-20,by-2,10,2,st); P(cx+10,by-2,10,2,st); // patas
+  P(cx+30,by-30,8,8,o); P(cx+36,by-44,8,12,o); P(cx+36,by-44,8,4,o2); // cola
+  P(cx-26,by-92,52,42,o); P(cx-26,by-92,52,8,o2);           // cabeza
+  P(cx-26,by-104,14,16,o); P(cx+12,by-104,14,16,o); P(cx-22,by-100,8,8,'#ffb37a'); P(cx+14,by-100,8,8,'#ffb37a'); // orejas
+  P(cx-14,by-62,28,12,'#ffd9b0');                           // hocico
+  P(cx-16,by-82,10,12,'#fff'); P(cx+6,by-82,10,12,'#fff');  // ojos
+  P(cx-13,by-79,6,8,'#2a7d4a'); P(cx+9,by-79,6,8,'#2a7d4a');
+  P(cx-11,by-77,2,4,'#000'); P(cx+11,by-77,2,4,'#000');
+  P(cx-12,by-81,2,2,'#fff'); P(cx+10,by-81,2,2,'#fff');     // brillo
+  P(cx-3,by-64,6,4,'#d16a4a'); P(cx-1,by-60,2,3,'#a52a2a'); // nariz
+  P(cx-8,by-57,6,2,'#a52a2a'); P(cx+2,by-57,6,2,'#a52a2a'); // boca
+  c.fillStyle='rgba(255,255,255,0.8)'; c.fillRect(cx-30,by-62,12,1); c.fillRect(cx-30,by-58,12,1); c.fillRect(cx+18,by-62,12,1); c.fillRect(cx+18,by-58,12,1); // bigotes
+  P(cx-20,by-108,30,8,'#d7322f'); P(cx-20,by-108,30,3,'#e85a4a'); P(cx-22,by-102,34,4,'#fff'); P(cx+8,by-116,8,10,'#d7322f'); P(cx+12,by-118,6,6,'#fff'); // gorrito navideño
+  c.fillStyle='#ff6fae'; P(cx-42,by-96,5,5,'#ff6fae'); P(cx+36,by-104,5,5,'#ff6fae'); P(cx-46,by-70,4,4,'#ff6fae'); } // corazones
+function buildSalmonCard(){
+  const W=420,H=592, cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  const c=cv.getContext('2d'); c.imageSmoothingEnabled=false; c.textBaseline='middle';
+  const P=(x,y,w,h,col)=>{ c.fillStyle=col; c.fillRect(x,y,w,h); };
+  P(0,0,W,H,'#c77a2a'); P(6,6,W-12,H-12,'#ffcf7a'); P(12,12,W-24,H-24,'#c77a2a');
+  P(16,16,W-32,H-32,'#fff3df');
+  P(28,28,W-56,52,'#e8752e'); P(28,28,W-56,6,'#ff9b3d');
+  c.fillStyle='#fff'; c.font='bold 22px "Courier New",monospace'; c.textAlign='left'; c.fillText('SALMON 🐈',40,56);
+  c.fillStyle='#fff3df'; c.font='bold 12px "Courier New",monospace'; c.textAlign='right'; c.fillText('♡ GATO LEGENDARIO',W-40,56);
+  const ax=28, ay=92, aw=W-56, ah=300;
+  P(ax-3,ay-3,aw+6,ah+6,'#c77a2a');
+  const g=c.createLinearGradient(0,ay,0,ay+ah); g.addColorStop(0,'#3a2a5c'); g.addColorStop(1,'#241a3c');
+  c.fillStyle=g; c.fillRect(ax,ay,aw,ah);
+  P(ax,ay+ah-50,aw,50,'#5a3a24');
+  c.fillStyle='#ffe9c7'; for(let i=0;i<12;i++) c.fillRect(ax+12+((i*53)%(aw-24)), ay+40+((i*71)%(ah-130)),2,2);
+  drawBigSalmon(c, ax+aw/2, ay+ah-56);
+  P(ax+26, ay+14, aw-52, 30, '#d7322f'); P(ax+26, ay+14, aw-52, 5, '#ff5a68');
+  c.fillStyle='#fff'; c.font='bold 17px "Courier New",monospace'; c.textAlign='center'; c.fillText('EL REY DE LA CASA 👑', ax+aw/2, ay+30);
+  const bx=28, by=404, bw=W-56, bh=122;
+  P(bx,by,bw,bh,'#fff8e8'); c.strokeStyle='#c77a2a'; c.lineWidth=3; c.strokeRect(bx+1,by+1,bw-2,bh-2);
+  c.fillStyle='#e8752e'; c.font='bold 16px "Courier New",monospace'; c.textAlign='left'; c.fillText('😺 RONRONEO INFINITO', bx+16, by+24);
+  c.fillStyle='#3a2a2a'; c.font='14px "Courier New",monospace';
+  wrapText(c, 'Cura cualquier mal día con solo acurrucarse. Gracias por elegirnos como tu familia, Salmon. 🧡', bx+16, by+50, bw-32, 20);
+  P(28,H-50,W-56,22,'#2a1a10');
+  c.fillStyle='#ffe9c7'; c.font='13px "Courier New",monospace'; c.textAlign='left'; c.fillText('Nuestro gatito · 2026', 36, H-39);
+  c.fillStyle='#ffd23f'; c.textAlign='right'; c.font='bold 13px "Courier New",monospace'; c.fillText('🐾 🐾 🐾', W-36, H-39);
+  return cv.toDataURL('image/png');
+}
+
+/* ---- Cartas de FINAL: los tres juntos (A/B/C) ---- */
+function santaHatBig(P,x,ty){ const r='#d7322f',r2='#ff5a4a',w='#f4f4f8';
+  P(x-10,ty-12,22,8,r); P(x-10,ty-12,22,2,r2);
+  P(x-4,ty-20,18,9,r);
+  P(x+4,ty-28,12,9,r);
+  P(x+12,ty-32,8,5,r2);
+  P(x+14,ty-37,10,10,w);            // pompón
+  P(x-13,ty-5,28,7,w); P(x-13,ty+2,28,2,'#cfcfda'); } // borde de piel
+function drawCardThree(c,cx,by){ const P=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(a,b,w,h);};
+  c.fillStyle='rgba(0,0,0,0.3)'; c.fillRect(cx-74,by+2,148,12);
+  // ---- Mi Care Fish (izquierda) ----
+  const mx=cx-46;
+  P(mx-18,by-60,36,60,'#1f7a3a'); P(mx-18,by-60,36,8,'#2fae5f'); P(mx-18,by-40,36,5,'#e23b4a');
+  P(mx-24,by-58,8,34,'#1f7a3a'); P(mx+16,by-58,8,34,'#1f7a3a');
+  P(mx-16,by-96,32,36,'#e8b98a');
+  P(mx-18,by-100,36,10,'#3a2416'); P(mx-20,by-96,6,22,'#3a2416'); P(mx+14,by-96,6,22,'#3a2416');
+  P(mx-9,by-82,5,5,'#1a1a1a'); P(mx+5,by-82,5,5,'#1a1a1a'); P(mx-4,by-70,8,3,'#a5633a');
+  santaHatBig(P,mx,by-96);
+  // ---- Maria (derecha) ----
+  const vx=cx+46;
+  P(vx-18,by-60,36,60,'#c2365f'); P(vx-18,by-60,36,8,'#e05a86');
+  P(vx-24,by-58,8,34,'#c2365f'); P(vx+16,by-58,8,34,'#c2365f');
+  P(vx-16,by-96,32,36,'#f0c49a');
+  P(vx-20,by-102,40,16,'#3a2416'); P(vx-24,by-96,7,48,'#3a2416'); P(vx+17,by-96,7,48,'#3a2416');
+  P(vx-9,by-82,5,5,'#1a1a1a'); P(vx+5,by-82,5,5,'#1a1a1a'); P(vx-4,by-70,8,3,'#a52a4a');
+  P(vx-13,by-76,6,4,'#ff9bbf'); P(vx+8,by-76,6,4,'#ff9bbf');
+  santaHatBig(P,vx,by-96);
+  // ---- Salmon (centro, enfrente) ----
+  const sx=cx, sb=by+2;
+  P(sx-22,sb-34,44,34,'#e8752e'); P(sx-22,sb-34,44,6,'#ff9b3d');
+  P(sx-14,sb-20,28,20,'#ffb37a');
+  P(sx-15,sb-34,4,30,'#c75d1f'); P(sx-2,sb-34,4,30,'#c75d1f'); P(sx+11,sb-34,4,30,'#c75d1f');
+  P(sx-20,sb-62,40,30,'#e8752e'); P(sx-20,sb-62,40,6,'#ff9b3d');
+  P(sx-20,sb-72,12,12,'#e8752e'); P(sx+8,sb-72,12,12,'#e8752e');
+  P(sx-14,sb-44,10,8,'#ffd9b0');
+  P(sx-13,sb-54,8,9,'#fff'); P(sx+5,sb-54,8,9,'#fff'); P(sx-10,sb-52,4,6,'#2a7d4a'); P(sx+7,sb-52,4,6,'#2a7d4a');
+  P(sx-2,sb-46,4,3,'#d16a4a');
+  P(sx+20,sb-40,8,8,'#e8752e'); P(sx+26,sb-52,8,12,'#e8752e');
+  // corazón flotante
+  c.fillStyle='#ff6fae'; P(cx-6,by-122,7,7,'#ff6fae'); P(cx+3,by-122,7,7,'#ff6fae'); P(cx-6,by-117,16,7,'#ff6fae'); P(cx-1,by-111,6,5,'#ff6fae'); }
+function buildAbductionCard(){
+  const W=420,H=592, cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  const c=cv.getContext('2d'); c.imageSmoothingEnabled=false; c.textBaseline='middle';
+  const P=(x,y,w,h,col)=>{ c.fillStyle=col; c.fillRect(x,y,w,h); };
+  // borde estilo Pokémon (amarillo)
+  P(0,0,W,H,'#e3c515'); P(5,5,W-10,H-10,'#f4df56'); P(10,10,W-20,H-20,'#e3c515');
+  P(14,14,W-28,H-28,'#dff3e6');
+  // barra superior: nombre + PS + tipo
+  P(26,26,W-52,40,'#2fae5f'); P(26,26,W-52,5,'#56d884');
+  c.fillStyle='#fff'; c.font='bold 21px "Courier New",monospace'; c.textAlign='left'; c.fillText('Mi Care Fish',40,48);
+  c.fillStyle='#ffe9c7'; c.font='bold 13px "Courier New",monospace'; c.textAlign='right'; c.fillText('PS 60',W-66,44);
+  c.fillStyle='#8affc0'; c.beginPath(); c.arc(W-44,46,11,0,7); c.fill();
+  c.fillStyle='#0a3a22'; c.font='bold 12px "Courier New",monospace'; c.textAlign='center'; c.fillText('👽',W-44,47);
+  // ventana ilustración
+  const ax=28, ay=76, aw=W-56, ah=248;
+  P(ax-4,ay-4,aw+8,ah+8,'#caa24a');
+  const g=c.createLinearGradient(0,ay,0,ay+ah); g.addColorStop(0,'#0a1430'); g.addColorStop(1,'#06250f');
+  c.fillStyle=g; c.fillRect(ax,ay,aw,ah);
+  c.fillStyle='#fff'; for(let i=0;i<50;i++) c.fillRect(ax+6+((i*53)%(aw-12)), ay+6+((i*89)%(ah-120)),2,2);
+  // haz verde
+  c.fillStyle='rgba(90,255,150,0.26)'; c.beginPath(); c.moveTo(ax+aw/2-16,ay+58); c.lineTo(ax+aw/2+16,ay+58); c.lineTo(ax+aw/2+74,ay+ah); c.lineTo(ax+aw/2-74,ay+ah); c.closePath(); c.fill();
+  // OVNI
+  const ux=ax+aw/2, uy=ay+42;
+  P(ux-52,uy,104,16,'#9aa6b8'); P(ux-52,uy+7,104,7,'#5a6676');
+  c.fillStyle='#8affc0'; c.beginPath(); c.ellipse(ux,uy-4,34,16,0,0,7); c.fill();
+  c.fillStyle='#bfffe0'; c.beginPath(); c.ellipse(ux,uy-6,19,9,0,0,7); c.fill();
+  const ul=['#ffd23f','#ff6fae','#8affc0']; for(let i=0;i<7;i++){ c.fillStyle=ul[i%3]; c.fillRect(ux-42+i*14,uy+14,7,7); }
+  // personaje flotando de cabeza (abducido)
+  const mx=ux, my=ay+ah-78;
+  P(mx-16,my-30,32,40,'#1f7a3a'); P(mx-16,my-30,32,6,'#2fae5f'); P(mx-16,my-10,32,4,'#e23b4a'); // suéter
+  P(mx-22,my-28,7,24,'#1f7a3a'); P(mx+15,my-28,7,24,'#1f7a3a'); // brazos hacia arriba
+  P(mx-14,my+10,30,30,'#e8b98a'); // cabeza (abajo)
+  P(mx-16,my+36,34,8,'#3a2416'); P(mx-18,my+12,6,22,'#3a2416'); P(mx+12,my+12,6,22,'#3a2416'); // pelo
+  P(mx-8,my+22,5,5,'#1a1a1a'); P(mx+4,my+22,5,5,'#1a1a1a'); // ojos
+  P(mx-3,my+31,6,4,'#a5633a'); // boca "O" de susto
+  P(mx-10,my-38,20,7,'#d7322f'); P(mx-10,my-38,20,2,'#ff5a4a'); P(mx+6,my-44,9,9,'#fff'); // gorrito cayendo
+  c.fillStyle='#ffd23f'; c.font='bold 22px "Courier New",monospace'; c.textAlign='center'; c.fillText('!?',ax+26,ay+38);
+  // línea flavor
+  c.fillStyle='#1a1a1a'; c.font='italic 11px "Courier New",monospace'; c.textAlign='center';
+  c.fillText('No. 025 · Pokémon Navideño · "solo salía un momento"', ax+aw/2, ay+ah-12);
+  // caja de ataques
+  const bx=28, by=336, bw=W-56, bh=172;
+  P(bx,by,bw,bh,'#fff8e8'); c.strokeStyle='#caa24a'; c.lineWidth=3; c.strokeRect(bx+1,by+1,bw-2,bh-2);
+  c.textAlign='left'; c.fillStyle='#1f7a4a'; c.font='bold 16px "Courier New",monospace'; c.fillText('🛸 Rayo Tractor', bx+14, by+26);
+  c.textAlign='right'; c.fillStyle='#2a2a2a'; c.font='bold 17px "Courier New",monospace'; c.fillText('40', bx+bw-14, by+26);
+  c.textAlign='left'; c.fillStyle='#4a4a4a'; c.font='12px "Courier New",monospace';
+  wrapText(c,'Te eleva al cielo sin avisar. Maria se queda con el salero en la mano.', bx+14, by+46, bw-28, 16);
+  P(bx+12,by+76,bw-24,1,'#e0d2a8');
+  c.textAlign='left'; c.fillStyle='#8a2fc8'; c.font='bold 16px "Courier New",monospace'; c.fillText('👽 Abducción Festiva', bx+14, by+96);
+  c.textAlign='right'; c.fillStyle='#2a2a2a'; c.font='bold 17px "Courier New",monospace'; c.fillText('∞', bx+bw-14, by+96);
+  c.textAlign='left'; c.fillStyle='#4a4a4a'; c.font='12px "Courier New",monospace';
+  wrapText(c,'Regresa en primavera. La cena sigue servida. Salmon no entiende nada.', bx+14, by+116, bw-28, 16);
+  P(bx+12,by+bh-32,bw-24,1,'#e0d2a8');
+  c.font='10px "Courier New",monospace'; c.fillStyle='#4a4a4a'; c.textAlign='left'; c.fillText('debilidad 🧂x2', bx+14, by+bh-16);
+  c.textAlign='center'; c.fillText('resistencia ❤️-30', bx+bw/2, by+bh-16);
+  c.textAlign='right'; c.fillText('retirada 🛸🛸', bx+bw-14, by+bh-16);
+  // pie
+  P(28,H-40,W-56,16,'#1f7a4a');
+  c.fillStyle='#eafff2'; c.font='11px "Courier New",monospace'; c.textAlign='left'; c.fillText('Illus. Maria 🧡 · Final Secreto · 2026', 36, H-32);
+  c.fillStyle='#ffd23f'; c.textAlign='right'; c.font='bold 11px "Courier New",monospace'; c.fillText('★ SECRETA ★', W-36, H-32);
+  return cv.toDataURL('image/png');
+}
+function buildFinalCard(which){
+  if(which==='D') return buildAbductionCard();
+  const D={
+    A:{top:'LOS TRES EN LA SUPERFICIE',sub:'♡ FINAL A',banner:'🌍 ¡A LA AVENTURA!',bannerC:'#2a7de2',
+       b1:'#2a6fb8',b2:'#9bd0ff',cream:'#eef6ff',head:'#2a7de2',g0:'#bfe6ff',g1:'#5aa6e8',
+       dt:'🌟 NUEVOS HORIZONTES',dc:'#2a6fb8',
+       desc:'Salieron tomados de la mano. Cualquier mundo es mejor si lo caminamos juntos. ❤️',
+       foot:'A la superficie · 2026',stars:'★ ★ ★',scene:'day'},
+    B:{top:'LOS TRES EN EL REFUGIO',sub:'♡ FINAL B',banner:'🏠 NUESTRO NIDO',bannerC:'#d7322f',
+       b1:'#b8702a',b2:'#ffcf7a',cream:'#fff3df',head:'#c77a2a',g0:'#6b3a2a',g1:'#2e1810',
+       dt:'🔥 CALOR DE HOGAR',dc:'#c77a2a',
+       desc:'Manta, chocolate y Salmon ronroneando en medio. El mejor escondite siempre fuiste tú. 🧡',
+       foot:'Nuestro refugio · 2026',stars:'🔥 🔥 🔥',scene:'cozy'},
+    C:{top:'LOS TRES POR SIEMPRE ∞',sub:'♡ FINAL C',banner:'♾️ PARA SIEMPRE',bannerC:'#b84fd8',
+       b1:'#7a2fb8',b2:'#e0a8ff',cream:'#f3e8ff',head:'#8a2fc8',g0:'#2a1850',g1:'#0a0620',
+       dt:'✨ HISTORIA ETERNA',dc:'#b84fd8',
+       desc:'Mientras no terminemos esta historia, nos quedamos aquí: tú, yo y Salmon. Por siempre. ♾️',
+       foot:'Por siempre · ∞',stars:'✦ ✦ ✦',scene:'stars'} }[which];
+  const W=420,H=592, cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  const c=cv.getContext('2d'); c.imageSmoothingEnabled=false; c.textBaseline='middle';
+  const P=(x,y,w,h,col)=>{ c.fillStyle=col; c.fillRect(x,y,w,h); };
+  P(0,0,W,H,D.b1); P(6,6,W-12,H-12,D.b2); P(12,12,W-24,H-24,D.b1);
+  P(16,16,W-32,H-32,D.cream);
+  P(28,28,W-56,52,D.head); P(28,28,W-56,6,'#ffffff55');
+  c.fillStyle='#fff'; c.font='bold 17px "Courier New",monospace'; c.textAlign='left'; c.fillText(D.top,40,56);
+  c.fillStyle='#ffe9c7'; c.font='bold 12px "Courier New",monospace'; c.textAlign='right'; c.fillText(D.sub,W-40,56);
+  // ventana de arte
+  const ax=28, ay=92, aw=W-56, ah=300;
+  P(ax-3,ay-3,aw+6,ah+6,D.b1);
+  const g=c.createLinearGradient(0,ay,0,ay+ah); g.addColorStop(0,D.g0); g.addColorStop(1,D.g1);
+  c.fillStyle=g; c.fillRect(ax,ay,aw,ah);
+  if(D.scene==='day'){ // sol + nubes + suelo nevado
+    c.fillStyle='#fff3a8'; c.beginPath(); c.arc(ax+aw-54,ay+52,22,0,7); c.fill();
+    c.fillStyle='rgba(255,255,255,0.9)'; P(ax+30,ay+60,54,14,'#ffffffdd'); P(ax+44,ay+50,40,14,'#ffffffdd');
+    P(ax,ay+ah-44,aw,44,'#eaf3ff'); P(ax,ay+ah-44,aw,5,'#cfe4ff'); }
+  else if(D.scene==='cozy'){ // chimenea + suelo de madera
+    P(ax+aw-92,ay+40,70,96,'#5a4636'); P(ax+aw-86,ay+70,58,60,'#1a1016'); P(ax+aw-74,ay+104,34,22,'#ff7b2e'); P(ax+aw-66,ay+110,18,14,'#ffd23f');
+    c.fillStyle='#ffce8a33'; c.fillRect(ax,ay,aw,ah);
+    P(ax,ay+ah-44,aw,44,'#5a3a24'); for(let i=0;i<6;i++) P(ax+i*(aw/6),ay+ah-44,1,44,'#3a2416'); }
+  else { // estrellas + ∞
+    c.fillStyle='#fff'; for(let i=0;i<40;i++) c.fillRect(ax+6+((i*53)%(aw-12)), ay+8+((i*97)%(ah-70)),2,2);
+    c.fillStyle='#e0a8ff'; c.font='bold 40px "Courier New",monospace'; c.textAlign='center'; c.fillText('∞',ax+aw-56,ay+60);
+    P(ax,ay+ah-40,aw,40,'#1a0f2e'); }
+  drawCardThree(c, ax+aw/2, ay+ah-50);
+  // banner
+  P(ax+26, ay+14, aw-52, 30, D.bannerC); P(ax+26, ay+14, aw-52, 5, '#ffffff66');
+  c.fillStyle='#fff'; c.font='bold 16px "Courier New",monospace'; c.textAlign='center'; c.fillText(D.banner, ax+aw/2, ay+30);
+  // caja de descripción
+  const bx=28, by=404, bw=W-56, bh=122;
+  P(bx,by,bw,bh,'#fff8e8'); c.strokeStyle=D.b1; c.lineWidth=3; c.strokeRect(bx+1,by+1,bw-2,bh-2);
+  c.fillStyle=D.dc; c.font='bold 16px "Courier New",monospace'; c.textAlign='left'; c.fillText(D.dt, bx+16, by+24);
+  c.fillStyle='#3a2a2a'; c.font='14px "Courier New",monospace';
+  wrapText(c, D.desc, bx+16, by+52, bw-32, 20);
+  // pie
+  P(28,H-50,W-56,22,'#1f1430');
+  c.fillStyle='#ffe9c7'; c.font='13px "Courier New",monospace'; c.textAlign='left'; c.fillText(D.foot, 36, H-39);
+  c.fillStyle='#ffd23f'; c.textAlign='right'; c.font='bold 14px "Courier New",monospace'; c.fillText(D.stars, W-36, H-39);
+  return cv.toDataURL('image/png');
+}
+
+/* ===================== GALERÍA DE CARTAS ===================== */
+const CARDS=[
+  {key:'hug',   title:'Abrazo Navideño',           file:'feliz-navidad-salmon-y-maria.png', build:buildCard,               hint:'🔒 Reúne los 10 regalos 🎁'},
+  {key:'salmon',title:'Salmon, Rey de la Casa',     file:'nuestro-gatito-salmon.png',        build:buildSalmonCard,         hint:'🔒 Halla la pizza en el refugio 🍕'},
+  {key:'A',     title:'Los Tres en la Superficie',  file:'los-tres-en-la-superficie.png',    build:()=>buildFinalCard('A'), hint:'🔒 Final: «A la superficie» 🌍'},
+  {key:'B',     title:'Los Tres en el Refugio',     file:'los-tres-en-el-refugio.png',       build:()=>buildFinalCard('B'), hint:'🔒 Final: «Quedémonos» 🏠'},
+  {key:'C',     title:'Los Tres por Siempre ∞',     file:'los-tres-por-siempre.png',         build:()=>buildFinalCard('C'), hint:'🔒 Final: «Por siempre» ♾️'},
+  {key:'D',     title:'Abducido en Navidad 👽',     file:'carta-pokemon-abduccion.png',      build:()=>buildFinalCard('D'), hint:'🔒 Secreto: logra los 3 finales 👽'} ];
+let galReturn=null, cardReturn=null;
+function openGallery(ret){ if(ret) galReturn=ret; scene='gallery';
+  ['start','pause','ending','choice','dream'].forEach(id=>document.getElementById(id).classList.add('hide'));
+  document.getElementById('hud').style.display='none'; document.getElementById('controls').style.display='none';
+  const grid=document.getElementById('galGrid'); grid.innerHTML=''; let have=0;
+  CARDS.forEach(cd=>{ const unlocked=!!save.cards[cd.key]; if(unlocked) have++;
+    const cell=document.createElement('div'); cell.className='galCell'+(unlocked?'':' locked');
+    const cap=document.createElement('div'); cap.className='cap';
+    if(unlocked){ const img=document.createElement('img'); img.src=cd.build(); img.alt=cd.title; cell.appendChild(img);
+      cap.textContent=cd.title; cell.appendChild(cap); img.addEventListener('click',()=>viewGalleryCard(cd)); }
+    else { const lk=document.createElement('div'); lk.className='lk'; lk.textContent='🔒'; cell.appendChild(lk);
+      cap.textContent=cd.hint; cell.appendChild(cap); }
+    grid.appendChild(cell); });
+  document.getElementById('galCount').textContent=have+' / '+CARDS.length+' cartas';
+  document.getElementById('gallery').classList.remove('hide'); }
+function viewGalleryCard(cd){ cardFile=cd.file; document.getElementById('cardImg').src=cd.build();
+  document.getElementById('gallery').classList.add('hide'); cardReturn=()=>openGallery(); scene='cardview';
+  document.getElementById('card').classList.remove('hide'); sfxPick(); }
+function closeGallery(){ document.getElementById('gallery').classList.add('hide');
+  const r=galReturn; galReturn=null; if(r) r(); else { document.getElementById('start').classList.remove('hide'); scene='start'; } }
+
+/* ===================== RENDER ===================== */
+function resize(){ dpr=Math.min(2,window.devicePixelRatio||1);
+  const vw=window.innerWidth, vh=window.innerHeight; scale=Math.min(vw/RW, vh/RH);
+  G.width=Math.round(RW*scale*dpr); G.height=Math.round(RH*scale*dpr);
+  G.style.width=Math.round(RW*scale)+'px'; G.style.height=Math.round(RH*scale)+'px';
+  ctx.setTransform(scale*dpr,0,0,scale*dpr,0,0); ctx.imageSmoothingEnabled=false; }
+addEventListener('resize',resize);
+
+function px(x,y,w,h,c){ ctx.fillStyle=c; ctx.fillRect(x|0,y|0,w,h); }
+function render(){
+  const r=ROOMS[save.room]; if(!r){ return; }
+  const T=performance.now()/1000;
+  if(r.final){ drawFinalBG(r.final, T); }
+  else {
+  // floor
+  px(0,0,RW,RH,'#0a0712');
+  px(WALL,WALL,RW-WALL*2,RH-WALL*2,r.floor);
+  // floor tiles
+  const isRef = save.room.indexOf('ref_')===0;
+  if(isRef){ // suelo de tablones de madera cálida
+    ctx.fillStyle='rgba(60,35,15,0.4)'; for(let y=WALL+10;y<RH-WALL;y+=11) ctx.fillRect(WALL,y,RW-WALL*2,1);
+    ctx.fillStyle='rgba(255,210,150,0.06)'; for(let y=WALL+4;y<RH-WALL;y+=11) ctx.fillRect(WALL,y,RW-WALL*2,2);
+  } else {
+    ctx.fillStyle='rgba(255,255,255,0.03)';
+    for(let y=WALL;y<RH-WALL;y+=16) for(let x=WALL;x<RW-WALL;x+=16) if(((x+y)/16)%2<1) ctx.fillRect(x,y,16,16);
+  }
+  // rug (óvalo acogedor)
+  if(isRef){ ctx.fillStyle=r.rug; ctx.beginPath(); ctx.ellipse(RW/2,RH/2,40,34,0,0,7); ctx.fill();
+    ctx.fillStyle=shade(r.rug,14); ctx.beginPath(); ctx.ellipse(RW/2,RH/2,33,27,0,0,7); ctx.fill(); }
+  else { px(RW/2-34,RH/2-30,68,60,r.rug); px(RW/2-30,RH/2-26,60,52,shade(r.rug,12)); }
+  // haz de luz de luna desde la ventana
+  if(save.room==='ref_sala'||save.room==='ref_hab'){ ctx.globalCompositeOperation='lighter';
+    const grd=ctx.createLinearGradient(0,WALL,0,RH*0.62); grd.addColorStop(0,'rgba(150,180,255,0.16)'); grd.addColorStop(1,'rgba(150,180,255,0)');
+    ctx.fillStyle=grd; ctx.beginPath(); ctx.moveTo(RW/2-24,WALL+4); ctx.lineTo(RW/2+24,WALL+4); ctx.lineTo(RW/2+46,RH*0.62); ctx.lineTo(RW/2-46,RH*0.62); ctx.closePath(); ctx.fill();
+    ctx.globalCompositeOperation='source-over'; }
+  // walls
+  px(0,0,RW,WALL,'#241a33'); px(0,RH-WALL,RW,WALL,'#1a1226'); px(0,0,WALL,RH,'#201730'); px(RW-WALL,0,WALL,RH,'#201730');
+  // wall garland (sala/pasillo/refugio)
+  if(save.room==='sala'||save.room==='pasillo'||save.room==='ref_sala'){ for(let x=16;x<RW-16;x+=14){ px(x,4,3,3, (x/14)%3<1?'#e23b4a':(x/14)%3<2?'#ffd23f':'#78e08f'); } }
+  }
+
+  // doors
+  for(const d of r.doors){ if(d.secret && !save.secretUnlocked) continue;
+    px(d.x,d.y,d.w,d.h, d.secret?'#7a3fb8':'#6b4a2a'); px(d.x+1,d.y+1,d.w-2,d.h-2, d.secret?'#9b6fd8':'#8a6038');
+    if(d.secret){ ctx.fillStyle='#ffd23f'; ctx.font='8px monospace'; } }
+
+  // furniture
+  for(const s of r.solids) drawFurn(s);
+
+  // items
+  for(const it of r.items){ if(isTaken(it)) continue; drawItem(it); }
+
+  // Maria + Salmon en el árbol (con accesorios navideños)
+  const inTree = save.room==='sala' && save.mariaSpawned && !save.done;
+  if(inTree){ drawMaria(96,70,'down',Math.floor(performance.now()/300)%2); drawSantaHat(96,50);
+    drawSalmon(124,90,Math.floor(performance.now()/350)%2); drawJesterCollar(124,84); }
+  if(save.room==='epilogo') drawMaria(90,104,'down',Math.floor(performance.now()/300)%2);
+  // los tres en el final jugable
+  if(r.final){ const f2=Math.floor(performance.now()/300)%2;
+    drawMaria(68,120,'down',f2); drawSantaHat(68,100);
+    drawSalmon(112,132,Math.floor(performance.now()/350)%2); drawJesterCollar(112,126); }
+
+  // player
+  drawSergio(save.px, save.py, save.dir, Math.floor(performance.now()/150)%2);
+  if(inTree||r.final) drawSantaHat(save.px, save.py-20);
+
+  // efectos del final (nieve/brasas/corazones)
+  if(r.final) drawFinalFX(r.final, T);
+
+  // capa de oscuridad del apagón (terror)
+  if(save.apagon) drawApagonOverlay();
+
+  // fade transition
+  if(scene==='transition'){ fade+=fadeDir*0.08; if(fade>=1){ fade=1; if(fadeNext){ fadeNext(); fadeNext=null; } fadeDir=-1; }
+    if(fade<=0 && fadeDir<0){ fade=0; fadeDir=0; scene='play'; } px(0,0,RW,RH,'rgba(0,0,0,'+fade+')');
+  }
+}
+function shade(hex,amt){ const n=parseInt(hex.slice(1),16); let r=(n>>16)+amt,g=((n>>8)&255)+amt,b=(n&255)+amt;
+  r=Math.max(0,Math.min(255,r));g=Math.max(0,Math.min(255,g));b=Math.max(0,Math.min(255,b));
+  return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1); }
+
+/* ---- pixel sprites ---- */
+function drawSergio(x,y,dir,f){ x=Math.round(x); y=Math.round(y); const b=f?1:0;
+  // shadow
+  px(x-6,y+1,12,3,'rgba(0,0,0,0.3)');
+  // legs
+  px(x-4,y-4,3,4,'#2b3a6b'); px(x+1,y-4,3,4,'#2b3a6b');
+  if(dir!=='up'){ px(x-4,y-1+b,3,2,'#1a2440'); px(x+1,y-1-b,3,2,'#1a2440'); }
+  // body (green sweater)
+  px(x-5,y-12,10,9,'#1f7a3a'); px(x-5,y-12,10,2,'#2a9d4c');
+  px(x-5,y-8,10,1,'#e23b4a'); // festive stripe
+  // arms
+  px(x-6,y-11,2,6,'#1f7a3a'); px(x+4,y-11,2,6,'#1f7a3a');
+  // head
+  px(x-4,y-19,8,8,'#e8b98a'); // skin
+  px(x-4,y-20,8,3,'#3a2416'); px(x-5,y-19,2,3,'#3a2416'); px(x+3,y-19,2,3,'#3a2416'); // hair
+  // face by dir
+  if(dir==='down'){ px(x-3,y-16,2,2,'#1a1a1a'); px(x+1,y-16,2,2,'#1a1a1a'); }
+  else if(dir==='up'){ px(x-4,y-20,8,4,'#2a160c'); }
+  else if(dir==='left'){ px(x-4,y-16,2,2,'#1a1a1a'); }
+  else { px(x+2,y-16,2,2,'#1a1a1a'); }
+}
+function drawMaria(x,y,dir,f){ x=Math.round(x); y=Math.round(y); const b=f?1:0;
+  px(x-6,y+1,12,3,'rgba(0,0,0,0.3)');
+  px(x-4,y-4,3,4,'#5a2b4a'); px(x+1,y-4,3,4,'#5a2b4a');
+  if(dir!=='up'){ px(x-4,y-1+b,3,2,'#3a1a30'); px(x+1,y-1-b,3,2,'#3a1a30'); }
+  px(x-5,y-12,10,9,'#c2365f'); px(x-5,y-12,10,2,'#e05a86'); // dress
+  px(x-6,y-11,2,6,'#c2365f'); px(x+4,y-11,2,6,'#c2365f');
+  px(x-4,y-19,8,8,'#f0c49a');
+  // long dark brown hair
+  px(x-5,y-21,10,5,'#3a2416'); px(x-6,y-18,3,8,'#3a2416'); px(x+3,y-18,3,8,'#3a2416');
+  if(dir==='down'){ px(x-3,y-16,2,2,'#1a1a1a'); px(x+1,y-16,2,2,'#1a1a1a'); px(x-1,y-13,2,1,'#c2365f'); }
+  else if(dir==='up'){ px(x-5,y-21,10,6,'#2a160c'); }
+}
+function drawSalmon(x,y,f){ x=Math.round(x); y=Math.round(y); const b=f?1:0;
+  px(x-6,y+1,12,2,'rgba(0,0,0,0.25)');
+  // body
+  px(x-6,y-6,12,6,'#e8752e'); px(x-6,y-6,12,1,'#ff9b3d');
+  px(x-6,y-6,2,6,'#c75d1f'); px(x-1,y-6,1,6,'#c75d1f'); // stripes
+  // legs
+  px(x-5,y,2,2,'#c75d1f'); px(x+3,y,2,2,'#c75d1f');
+  // tail
+  px(x+5,y-7,3,2,'#e8752e'); px(x+7,y-9,2,3,'#e8752e');
+  // head
+  px(x-7,y-11,7,7,'#e8752e'); px(x-7,y-13,2,3,'#e8752e'); px(x-2,y-13,2,3,'#e8752e'); // ears
+  px(x-6,y-9,1,1,'#1a1a1a'); px(x-3,y-9,1,1,'#1a1a1a'); // eyes
+  px(x-5,y-7,2,1,'#ffb37a'); // nose
+}
+function drawItem(it){ const x=Math.round(it.x), y=Math.round(it.y), t=performance.now()/400, bob=Math.sin(t+it.x)*1.2|0;
+  if(it.t==='gift'){ const c=['#e23b4a','#3b7de2','#78e08f','#ffd23f'][it.id.charCodeAt(1)%4];
+    px(x-5,y-7+bob,10,8,c); px(x-5,y-7+bob,10,2,shade(c,30)); px(x-1,y-9+bob,2,10,'#ffd23f'); px(x-5,y-4+bob,10,2,'#ffd23f');
+    px(x-3,y-11+bob,2,2,'#ffd23f'); px(x+1,y-11+bob,2,2,'#ffd23f'); }
+  else if(it.t==='note'){ px(x-4,y-6+bob,8,8,'#fff'); px(x-4,y-6+bob,8,1,'#e23b4a'); px(x-3,y-4+bob,6,1,'#aaa'); px(x-3,y-2+bob,6,1,'#aaa'); px(x-3,y+bob,4,1,'#aaa');
+    px(x+1,y+2+bob,3,2,'#e23b4a'); }
+  else if(it.t==='salmon'){ drawSalmon(it.x,it.y,Math.floor(performance.now()/350)%2); // peeking
+    px(it.x-1,it.y-15,2,2,'#ffd23f'); }
+  else if(it.t==='secretheart'){ ctx.fillStyle='#ff6fae'; px(x-4,y-5+bob,3,3,'#ff6fae'); px(x+1,y-5+bob,3,3,'#ff6fae'); px(x-4,y-3+bob,8,3,'#ff6fae'); px(x-3,y+bob,6,2,'#ff6fae'); px(x-1,y+2+bob,2,2,'#ff6fae'); }
+  else if(it.t==='finalheart'){ // corazón grande brillante del final
+    ctx.globalCompositeOperation='lighter'; const gl=ctx.createRadialGradient(x,y-3+bob,1,x,y-3+bob,16); gl.addColorStop(0,'rgba(255,111,174,0.8)'); gl.addColorStop(1,'rgba(255,111,174,0)');
+    ctx.fillStyle=gl; ctx.fillRect(x-16,y-18+bob,32,32); ctx.globalCompositeOperation='source-over';
+    const c='#ff6fae'; px(x-6,y-8+bob,5,5,c); px(x+1,y-8+bob,5,5,c); px(x-6,y-4+bob,12,5,c); px(x-4,y+1+bob,8,3,c); px(x-1,y+4+bob,2,2,c);
+    px(x-4,y-7+bob,2,2,'#ffd0e4'); }
+  else if(it.t==='cafe'){ // dos tazas humeantes
+    px(x-9,y-5+bob,7,7,'#f4e4c1'); px(x-9,y-5+bob,7,2,'#fff'); px(x-8,y-3+bob,5,2,'#6b4a2a'); px(x-2,y-4+bob,2,3,'#f4e4c1');
+    px(x+3,y-5+bob,7,7,'#f4e4c1'); px(x+3,y-5+bob,7,2,'#fff'); px(x+4,y-3+bob,5,2,'#6b4a2a'); px(x+10,y-4+bob,2,3,'#f4e4c1');
+    px(x-6,y-9+bob,1,3,'rgba(255,255,255,0.5)'); px(x+6,y-9+bob,1,3,'rgba(255,255,255,0.5)'); }
+  else if(it.t==='pizza'){ // caja de pizza (Papa John's) — easter egg
+    px(x-9,y-8+bob,18,11,'#d7322f'); px(x-9,y-8+bob,18,2,'#ff5a4a'); // tapa
+    px(x-9,y+1+bob,18,2,'#8a1a14'); // base
+    px(x-7,y-6+bob,14,7,'#f4e4c1'); // etiqueta
+    ctx.fillStyle='#1f7a3a'; ctx.font='4px "Courier New",monospace'; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+    ctx.fillStyle='#c42a22'; ctx.fillText('PAPA',x,y-2+bob); ctx.fillText("JOHN'S",x,y+1+bob);
+    px(x-8,y-3+bob,2,2,'#2a8f46'); px(x+6,y-3+bob,2,2,'#2a8f46'); }
+  else if(it.t==='desayuno'){ // plato de huevos con tocino + taza de café
+    px(x-10,y-5+bob,13,10,'#eef2f6'); px(x-10,y-5+bob,13,2,'#ffffff');        // plato
+    px(x-7,y-3+bob,7,5,'#fff'); px(x-5,y-2+bob,3,3,'#ffcf3f');                 // huevo (clara + yema)
+    px(x-1,y-2+bob,4,2,'#9a3b2a'); px(x-1,y+bob,4,2,'#c24a33');               // tocino
+    px(x+5,y-6+bob,7,8,'#f4e4c1'); px(x+5,y-6+bob,7,2,'#fff'); px(x+6,y-4+bob,5,2,'#6b4a2a'); px(x+12,y-5+bob,2,3,'#f4e4c1'); // taza
+    ctx.globalCompositeOperation='lighter'; px(x+7,y-9+bob,1,3,'rgba(255,255,255,0.5)'); ctx.globalCompositeOperation='source-over'; }
+  else if(it.t==='salero'){ // salero (salt shaker)
+    px(x-3,y-8+bob,6,9,'#f0f0f6'); px(x-3,y-8+bob,6,2,'#d8d8e2');             // cuerpo de vidrio
+    px(x-3,y-10+bob,6,2,'#9aa0ad'); px(x-2,y-11+bob,4,1,'#9aa0ad');           // tapa metálica
+    px(x-1,y-10+bob,1,1,'#555'); px(x+1,y-10+bob,1,1,'#555');                 // agujeritos
+    px(x-2,y-5+bob,4,5,'#ffffff'); }                                          // sal dentro
+}
+function drawFurn(s){ const x=s.x,y=s.y,w=s.w,h=s.h,d=s.d;
+  switch(d){
+    case 'tree': { const cx=x+w/2;
+      px(cx-3,y+h-6,6,7,'#6b4320');                                    // tronco
+      for(let i=0;i<4;i++){ const ww=w-i*(w*0.18), ty=y+i*(h-6)/4;
+        px(cx-ww/2,ty,ww,(h-6)/4+2,'#1f7a38'); px(cx-ww/2,ty,ww,3,'#2fae5f'); px(cx-ww/2,ty+(h-6)/4-1,ww,2,'#155a28'); }
+      px(cx-1,y-6,2,6,'#ffe03a'); px(cx-3,y-4,6,2,'#ffe03a'); px(cx-2,y-5,4,4,'#fff07a');   // estrella
+      const oc=['#e23b4a','#3b7de2','#fff','#ffd23f','#b84fd8'];
+      for(let i=0;i<10;i++) px(cx-10+((i*37)%20), y+6+((i*53)%(h-14)), 2,2, oc[i%5]);
+      ctx.globalCompositeOperation='lighter'; for(let i=0;i<8;i++) px(cx-9+i*2, y+8+i*3, 2,1, 'rgba(255,230,150,0.6)'); ctx.globalCompositeOperation='source-over';
+      break; }
+    case 'fireplace': {
+      px(x,y,w,h,'#6b4a36');
+      for(let by2=y+2; by2<y+h-6; by2+=5){ for(let bx=x+2; bx<x+w-3; bx+=8) px(bx+(((by2/5)|0)%2?4:0), by2, 6,3, '#5a3b2a'); }
+      px(x-2,y-3,w+4,5,'#7a5236');                                     // repisa
+      px(x+3,y+6,w-6,h-9,'#1a1016');                                   // hueco
+      const fl=((performance.now()/120)|0)%3;
+      px(x+6,y+h-9,w-12,6,'#ff7b2e'); px(x+9,y+h-11-fl,w-18,5,'#ffd23f'); px(x+12,y+h-13-fl,w-24,3,'#fff3a0');
+      ctx.globalCompositeOperation='lighter'; ctx.fillStyle='rgba(255,140,40,0.35)'; ctx.fillRect(x+2,y+h-16,w-4,14); ctx.globalCompositeOperation='source-over';
+      const sc=['#d7322f','#1f7a38','#7a2fb8']; for(let i=0;i<3;i++){ const sx2=x+6+i*((w-12)/3)+2; px(sx2,y-1,5,7,sc[i]); px(sx2,y-1,5,2,'#fff'); px(sx2+1,y+6,3,2,sc[i]); }
+      break; }
+    case 'sofa': px(x,y,w,h,'#7a3550'); px(x,y,w,4,'#9b4a6a'); px(x,y+2,4,h-2,'#9b4a6a'); px(x+w-4,y+2,4,h-2,'#9b4a6a'); break;
+    case 'tv': px(x,y,w,h,'#1a1a22'); px(x+2,y+2,w-4,h-4,'#3a5a8a'); px(x+w/2-2,y+h,4,3,'#333'); break;
+    case 'table': px(x,y,w,h,'#6b4a2a'); px(x,y,w,3,'#8a6038'); px(x+3,y+h,3,4,'#5a3a1c'); px(x+w-6,y+h,3,4,'#5a3a1c'); break;
+    case 'fridge': px(x,y,w,h,'#d8d8e0'); px(x,y+h/2-1,w,2,'#aaa'); px(x+w-4,y+4,2,6,'#888'); px(x+w-4,y+h/2+3,2,6,'#888'); break;
+    case 'stove': px(x,y,w,h,'#3a3a44'); px(x+3,y+3,8,8,'#1a1a22'); px(x+w-11,y+3,8,8,'#1a1a22'); break;
+    case 'counter': px(x,y,w,h,'#8a6038'); px(x,y,w,3,'#c2a070'); break;
+    case 'bed': px(x,y,w,h,'#3a2f5c'); px(x,y,w,10,'#e8e8f0'); px(x+3,y+2,10,6,'#c2365f'); px(x,y+h-4,w,4,'#2a2044'); break;
+    case 'night': px(x,y,w,h,'#5a3a1c'); px(x+3,y-3,w-6,4,'#ffd23f'); break;
+    case 'wardrobe': px(x,y,w,h,'#5a3a1c'); px(x,y,w/2,h,'#6b4a2a'); px(x+w/2,y,1,h,'#3a2416'); px(x+w/2-3,y+h/2,2,3,'#ffd23f'); break;
+    case 'mirror': px(x,y,w,h,'#c2a070'); px(x+2,y+2,w-4,h-4,'#9bb8d8'); break;
+    case 'sink': px(x,y,w,h,'#d8d8e0'); px(x+3,y+3,w-6,h-6,'#9bb8d8'); break;
+    case 'toilet': px(x,y,w,h-8,'#e8e8f0'); px(x+4,y+h-10,w-8,10,'#e8e8f0'); break;
+    case 'shower': px(x,y,w,h,'#2c4a49'); px(x+2,y+2,w-4,h-4,'#4a7a78'); px(x+w/2-1,y,2,4,'#aaa'); break;
+    case 'bowl': px(x,y+h-5,w,5,'#e8752e'); px(x+2,y+h-4,w-4,2,'#c75d1f'); break;
+    case 'pic': px(x,y,w,h,'#c2a070'); px(x+2,y+2,w-4,h-4,'#3a5a4a'); break;
+    case 'window': { // ventana a la noche de luna
+      px(x-2,y-2,w+4,h+4,'#5a3b24');                                   // marco de madera
+      const g=ctx.createLinearGradient(0,y,0,y+h); g.addColorStop(0,'#16284f'); g.addColorStop(1,'#243a63');
+      ctx.fillStyle=g; ctx.fillRect(x,y,w,h);
+      ctx.fillStyle='rgba(255,255,255,0.85)'; for(let i=0;i<12;i++) ctx.fillRect(x+2+((i*29)%(w-3)), y+2+((i*41)%(h-3)),1,1); // estrellas
+      px(x+w-11,y+2,7,7,'#f3efc8'); px(x+w-9,y+1,4,2,'#243a63'); px(x+w-6,y+4,2,3,'#243a63'); // luna
+      px(x+w/2-1,y,2,h,'#5a3b24'); px(x,y+h/2-1,w,2,'#5a3b24');        // cruceta
+      break; }
+    case 'lantern': { // farol que brilla
+      px(x+w/2-1,y-2,2,3,'#3a2a1a');                                   // asa
+      px(x+1,y+1,w-2,h-1,'#3a2a1a'); px(x+2,y+3,w-4,h-5,'#ffcf6a');    // vidrio
+      ctx.globalCompositeOperation='lighter';
+      ctx.fillStyle='rgba(255,190,90,'+(0.28+0.12*Math.sin(performance.now()/300)).toFixed(3)+')';
+      ctx.beginPath(); ctx.arc(x+w/2,y+h/2+1,14,0,7); ctx.fill(); ctx.globalCompositeOperation='source-over';
+      break; }
+    case 'chest': { // baúl
+      px(x,y+5,w,h-5,'#6b4320'); px(x,y,w,6,'#7a5230'); px(x,y+5,w,2,'#3a2416');
+      px(x+2,y+2,w-4,2,'#caa24a'); px(x+2,y+h-4,w-4,2,'#caa24a');       // herrajes
+      px(x+w/2-2,y+5,4,5,'#ffd23f'); px(x+w/2-1,y+7,2,2,'#5a3a1c'); break; } // cerradura
+    case 'teddy': { // osito
+      px(x+1,y+3,w-2,h-3,'#b9793a'); px(x+2,y-3,w-4,7,'#c98a4a');
+      px(x,y-4,3,3,'#b9793a'); px(x+w-3,y-4,3,3,'#b9793a');
+      px(x+3,y-1,2,2,'#1a1a1a'); px(x+w-5,y-1,2,2,'#1a1a1a'); px(x+w/2-1,y+1,2,2,'#3a2416');
+      px(x+1,y+h-3,w-2,2,'#d7322f'); break; }                          // bufanda roja
+    case 'plant': { // planta en maceta
+      px(x+2,y+h-7,w-4,7,'#b5633a'); px(x+2,y+h-7,w-4,2,'#d07a4a');     // maceta
+      px(x+w/2-1,y,2,h-6,'#2a6b32');
+      const lc='#2f8f42'; px(x+1,y+2,5,3,lc); px(x+w-6,y+4,5,3,lc); px(x+2,y+h-14,5,3,lc); px(x+w-7,y+h-16,5,3,lc); px(x+w/2-3,y-2,6,4,'#37a84f'); break; }
+    case 'bookshelf': { // estantería con libros
+      px(x,y,w,h,'#5a3a1c'); for(let sy=y+3; sy<y+h-2; sy+=9){ px(x+1,sy+7,w-2,2,'#3a2416');
+        const bc=['#c2365f','#2a7de2','#2fae5f','#ffd23f','#b84fd8']; for(let bx=x+2,i=0; bx<x+w-3; bx+=4,i++) px(bx,sy,3,7,bc[(i+((sy/9)|0))%5]); } break; }
+    case 'catbed': { // camita de Salmon
+      px(x,y+2,w,h-2,'#8a5a9a'); px(x+2,y+h-4,w-4,3,'#c29bd0'); px(x,y,w,4,'#6b4a7a'); px(x+w/2-3,y+h-5,6,3,'#4a2f5a'); break; }
+    case 'giftpile': { // pila de regalitos
+      px(x,y+h-9,9,9,'#2a7de2'); px(x,y+h-9,9,2,'#5aa6e8'); px(x+3,y+h-9,2,9,'#ffd23f');
+      px(x+9,y+h-7,7,7,'#c2365f'); px(x+9,y+h-7,7,2,'#e05a86'); px(x+11,y+h-7,2,7,'#fff');
+      px(x+4,y+h-15,7,7,'#2fae5f'); px(x+6,y+h-15,2,7,'#ffd23f'); break; }
+    case 'pinetree': { // pino nevado (exterior)
+      const cx=x+w/2; px(cx-2,y+h-5,4,5,'#5a3a1c');
+      for(let i=0;i<3;i++){ const ww=w-i*(w*0.25), ty=y+i*(h-5)/3; px(cx-ww/2,ty,ww,(h-5)/3+2,'#1f6b32'); px(cx-ww/2,ty,ww,2,'#eaf3ff'); } break; } // nieve encima
+    case 'snowman': { const cx=x+w/2;
+      px(cx-9,y+h-16,18,16,'#f4f9ff'); px(cx-7,y+h-14,14,4,'#e0ecff');
+      px(cx-6,y-2,12,12,'#f4f9ff'); px(cx-4,y+1,2,2,'#1a1a1a'); px(cx+2,y+1,2,2,'#1a1a1a'); px(cx-1,y+4,2,3,'#e8752e');
+      px(cx-6,y-5,12,3,'#1a1a1a'); px(cx-4,y-8,8,4,'#1a1a1a'); px(cx-6,y+h-11,12,2,'#d7322f'); break; } // bufanda
+    default: px(x,y,w,h,'#555');
+  }
+}
+
+/* ===================== UI WIRING ===================== */
+function startPlay(fresh){ if(fresh){ const keepCards=Object.assign({},save.cards||{}); Object.assign(save,{ room:'sala',px:90,py:250,dir:'down',gifts:{},notes:{},salmonFound:false,
+    secretUnlocked:false,mariaSpawned:false,done:false,step:0,seenIntro:false,cardShown:false,epilogue:false,done2:false,
+    apagon:false,candles:{},hidden:false,chose:'',pizzaFound:false,cards:keepCards,breakfast:false}); }
+  if(save.apagon){ setupApagonItems(); sombraFrozen=false; } else { clearApagonItems(); }
+  sombra.x=90; sombra.y=30; scareFlash=0; sombraShow=0; sombraTimer=6;
+  document.getElementById('card').classList.add('hide');
+  document.getElementById('choice').classList.add('hide');
+  document.getElementById('start').classList.add('hide'); document.getElementById('pause').classList.add('hide');
+  document.getElementById('ending').classList.add('hide');
+  { const dr=document.getElementById('dream'); dr.classList.remove('show','wake'); dr.classList.add('hide'); }
+  document.getElementById('hud').style.display='flex'; document.getElementById('controls').style.display='block';
+  scene='play'; refreshHUD(); resize(); startMusic(false);
+  if(!save.seenIntro){ save.seenIntro=true; persist();
+    queueDialogue('','MI CARE FISH',['Es Nochebuena... llegué a casa.','Maria me dejó notas por toda la casa. Y Salmon anda escondido.','Voy a explorar cada rincón 🎄']); }
+}
+document.getElementById('btnStart').addEventListener('click',()=>{ audio(); startPlay(true); });
+function updateContBtn(){ const s=loadSave(); const b=document.getElementById('btnCont'); b.disabled=!s; }
+document.getElementById('btnCont').addEventListener('click',()=>{ const s=loadSave(); if(s){ Object.assign(save,s); audio(); startPlay(false);} });
+function toggleSound(){ soundOn=!soundOn; const lbl='SONIDO: '+(soundOn?'ON':'OFF');
+  document.getElementById('btnSound').textContent=lbl; document.getElementById('btnSoundP').textContent=lbl;
+  if(!soundOn) stopMusic(); else if(scene==='play') startMusic(false); else if(scene==='ending') startMusic(true); persist(); }
+document.getElementById('btnSound').addEventListener('click',toggleSound);
+document.getElementById('btnSoundP').addEventListener('click',toggleSound);
+document.getElementById('pauseBtn').addEventListener('click',()=>{ if(scene!=='play') return; scene='pause'; stopMusic();
+  document.getElementById('pause').classList.remove('hide'); document.getElementById('controls').style.display='none'; });
+document.getElementById('btnResume').addEventListener('click',()=>{ document.getElementById('pause').classList.add('hide');
+  document.getElementById('controls').style.display='block'; scene='play'; if(soundOn) startMusic(false); });
+document.getElementById('btnRestart').addEventListener('click',()=>{ try{localStorage.removeItem(SAVEKEY);}catch(e){} startPlay(true); });
+function replayGame(){ try{localStorage.removeItem(SAVEKEY);}catch(e){}
+  document.getElementById('endTitle').style.opacity='0'; document.getElementById('btnReplay').style.opacity='0';
+  const dr=document.getElementById('dream'); dr.classList.remove('show','wake'); dr.classList.add('hide'); startPlay(true); }
+document.getElementById('btnReplay2').addEventListener('click',startEpilogue);
+document.getElementById('cardSave').addEventListener('click',saveCard);
+document.getElementById('cardClose').addEventListener('click',()=>{ document.getElementById('card').classList.add('hide');
+  if(cardReturn){ const r=cardReturn; cardReturn=null; r(); return; }
+  scene='play'; if(soundOn) startMusic(false); checkSecret(); });
+document.getElementById('chA').addEventListener('click',()=>playFinal('A'));
+document.getElementById('chB').addEventListener('click',()=>playFinal('B'));
+document.getElementById('chC').addEventListener('click',()=>{
+  document.getElementById('choice').classList.add('hide');
+  document.getElementById('hud').style.display='none'; document.getElementById('controls').style.display='none';
+  queueDialogue('maria','¿DE QUÉ NOS ESCONDEMOS?',[
+    'Maria: Nos escondemos... de ellos.',
+    'Tú: ¿Quiénes son «ellos»?',
+    'Maria: Shhh... baja la voz, mi amor. 🤫 Nos pueden escuchar.',
+    'Maria: Pero ya estamos a salvo... logramos escapar.',
+    'Maria: Me alegra tanto que podamos escondernos aquí... los tres. ❤️🐈'
+  ], ()=>playFinal('C'));
+});
+document.getElementById('btnGallery').addEventListener('click',()=>openGallery(()=>{ document.getElementById('start').classList.remove('hide'); scene='start'; }));
+document.getElementById('btnGalleryP').addEventListener('click',()=>openGallery(()=>{ document.getElementById('pause').classList.remove('hide'); scene='pause'; }));
+document.getElementById('btnGalleryE').addEventListener('click',()=>openGallery(()=>{ document.getElementById('start').classList.remove('hide'); scene='start'; updateContBtn(); }));
+document.getElementById('btnSecret').addEventListener('click',()=>playFinal('D'));
+document.getElementById('galClose').addEventListener('click',closeGallery);
+
+/* ===================== SNOW (menu/ending bg) ===================== */
+const sc=document.getElementById('snow'), sx=sc.getContext('2d'); let flakes=[];
+function snowResize(){ sc.width=innerWidth; sc.height=innerHeight; flakes=Array.from({length:60},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*2+1,s:Math.random()*0.6+0.2})); }
+addEventListener('resize',snowResize); snowResize();
+function snowLoop(){ sx.clearRect(0,0,sc.width,sc.height); sx.fillStyle='#ffffff';
+  const show=(scene==='start'||scene==='ending'); sc.style.opacity=show?'0.5':'0';
+  if(show){ for(const f of flakes){ f.y+=f.s; if(f.y>sc.height){ f.y=-4; f.x=Math.random()*sc.width; } sx.globalAlpha=0.7; sx.beginPath(); sx.arc(f.x,f.y,f.r,0,7); sx.fill(); } }
+  requestAnimationFrame(snowLoop); }
+snowLoop();
+
+/* ===================== BOOT ===================== */
+function boot(data){ if(data&&data.save){ Object.assign(save,data.save); if(typeof data.soundOn==='boolean') soundOn=data.soundOn; }
+  updateContBtn(); resize(); requestAnimationFrame(loop);
+  // if a game was mid-play when republished, resume into play
+  if(data&&data.save&&!data.save.done&&data.save.seenIntro){ /* stay on menu; Continue available */ }
+}
+if(window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot({});
+</script>
+</body>
+</html>
